@@ -16,6 +16,20 @@
       "ihu": [
         "3.2"
       ]
+    },
+    {
+      "id": "0x000000A8",
+      "name": "Logs to USB",
+      "version": "0.1.0-beta",
+      "versionCode": 1,
+      "summary": "Beta, not yet tried in a car. Copies the logs of the unit's apps to a USB stick. Changes nothing on the unit.",
+      "author": "Enzo Amorim",
+      "url": "packages/0x000000A8-0.1.0-beta.zip",
+      "size": 40255,
+      "sha256": "cd88cd184d5a79ec82ad3a473e2fd130964bd76b121dae75afee20b4c1a0b784",
+      "ihu": [
+        "3.2"
+      ]
     }
   ]
 }

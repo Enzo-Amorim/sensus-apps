@@ -11,6 +11,7 @@ with the car parked.
 | App | What it does | Version | Proven in a car |
 |---|---|---|---|
 | Nearby | Wikipedia articles about places around the car | 0.2.0-beta | Not yet |
+| Logs to USB | Copies the logs of the unit's homebrew apps to a USB stick, so a crash can be read afterwards. Changes nothing on the unit | 0.1.0-beta | Not yet |
 
 ## Install
 
@@ -24,6 +25,8 @@ This repository is not listed on Homebrew's Discover page while its apps are unp
 * They are ordinary apps. Nothing here changes the car's firmware or operating system.
 * Nearby asks Wikipedia for places near the car's position, over HTTPS, and shows them. It sends the position
   rounded to three decimal places (about 100 m) and nothing else about the car. It has no part that starts with the car.
+* Logs to USB reads files ending in `.log` from the apps' folders and writes copies to a new folder on the stick. It has
+  no network and no part that starts with the car. Logs can hold private things: look before you pass them on.
 
 ## Source and licence
 
