@@ -10,7 +10,7 @@ with the car parked.
 
 | App | What it does | Version | Proven in a car |
 |---|---|---|---|
-| Nearby | Wikipedia articles about places around the car | 0.2.1-beta | Partly. 0.2.0 ran on a 2020 S60 T8 (IHU 3.2): it found the car's position and listed real places from Wikipedia, but most distances and directions were wrong. 0.2.1 does that maths differently and logs a self-test; it has not run in a car yet |
+| Nearby | Wikipedia articles about places around the car | 0.2.1-beta | Yes, with an open question. On a 2020 S60 T8 (IHU 3.2) it finds the car's position, gets places from Wikipedia and shows distances that looked right, 28 Dec 2026. 0.2.0 showed wrong distances once in the same car; the cause has not been found, so it may come back |
 | Logs to USB | Copies the logs of the unit's homebrew apps to a USB stick, so a crash can be read afterwards. Changes nothing on the unit | 0.1.0-beta | Yes. On a 2020 S60 T8 (IHU 3.2) it listed the logs and saved them to a stick, 27 Dec 2026 |
 
 ## Install

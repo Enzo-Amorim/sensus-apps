@@ -8,7 +8,7 @@
       "name": "Nearby",
       "version": "0.2.1-beta",
       "versionCode": 2,
-      "summary": "Beta. 0.2.0 ran on one car (2020 S60 T8) with wrong distances; 0.2.1 reworks the distance maths and has not run in a car yet. Wikipedia articles about places around the car.",
+      "summary": "Beta. Ran on one car (2020 S60 T8). 0.2.0 once showed wrong distances there and the cause is not found yet. Wikipedia articles about places around the car.",
       "author": "Enzo Amorim",
       "url": "packages/0x000000A7-0.2.1-beta.zip",
       "size": 135368,
