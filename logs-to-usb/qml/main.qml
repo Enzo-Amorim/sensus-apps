@@ -2,6 +2,7 @@
 // main.qml - what the host shows (host/host.cpp on the unit, tools/pchost.py on a PC). The host owns the whole screen
 // and says here which part of it is the app's; the rest stays see-through. The app itself is App.qml.
 import QtQuick 2.0
+import "Look.js" as Look
 
 Item {
     id: root
@@ -23,11 +24,11 @@ Item {
 
     property bool placed: placeWidth > 0 && placeHeight > 0       // until the host has said where, the app has all of it
 
-    // the dark ground of the app: under the app and under the unit's title above it
+    // the black ground of the app: under the app and under the unit's title above it
     Rectangle {
         x: app.x; y: app.y - strip
         width: app.width; height: app.height + strip
-        color: "#10151b"
+        color: Look.GROUND
         property int strip: root.placed ? Math.max(0, root.banner) : 0
     }
 

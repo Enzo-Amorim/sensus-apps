@@ -601,7 +601,7 @@ def main():
     if unknown: sys.exit(f'no scene {unknown}; there are: contract {" ".join({**SCENES, **PLAYED})}')
     exe = HERE / 'build/unit/nearby.exe'
     if not exe.exists(): sys.exit(f'there is no {exe}: make -f Makefile.unit')
-    if not shutil.which('xvfb-run') and not os.environ.get('DISPLAY'): sys.exit('the simulator needs a display: install xvfb-run')
+    if not shutil.which('xvfb-run') and not os.environ.get('DISPLAY') and sys.platform != 'darwin': sys.exit('the simulator needs a display: install xvfb-run')
     for d in ('app', 'app-test', 'play', *(only or [d.name for d in OUT.glob('*')])): shutil.rmtree(OUT / d, ignore_errors=True)
     results = {'contract': contract()} if not only or 'contract' in only else {}
     app = stage('app', exe)

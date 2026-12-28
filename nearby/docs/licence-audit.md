@@ -110,3 +110,11 @@ Newton's steps, the series of the sine, the arcsine and the arctangent), the rul
 in `tools/lint51.py`, the scene `maths` in `tests/sim.py`, and `tests/sample/niteroi-19.json` (19 titles and
 coordinates as Wikipedia gave them: facts; no text of Wikipedia). `tests/similar.py` over the same checkouts as
 before finds each of them under 3 %; the files it finds above that are the ones named above, unchanged in standing.
+
+## 0.3.0 (2026-12-28)
+
+New screens, drawn for this app from a mockup of our own: `qml/Look.js`, `Dial.qml`, `Metres.qml`, `Nearest.qml`,
+`Switch.qml`, and rewritten `Words.qml`, `Tap.qml`, `Place.qml`, `Full.qml`, `Half.qml`, `Welcome.qml`, `Status.qml`,
+`Article.qml`, `Settings.qml`. All pictures are drawn by `tools/make-icons.py` from lines and circles. The app names two
+typefaces of the unit and holds none; `docs/screens.png` was made without them.
+`tests/similar.py` over 7396 files of other projects finds none of the new screens above 8.1 %, most of them under 5 %.

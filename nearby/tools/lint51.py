@@ -218,6 +218,8 @@ family(ES, r"\bMath\.(%s)\s*\(", ["trunc", "sign", "cbrt", "log2", "log10", "log
        "Math.%s(): ES6", "function f(v) { return Math.%s(v) }")
 rule(ES, r"\?\?", "??: ES2020 (a === undefined || a === null ? b : a)", ["function f(a, b) { return a ?? b }", "function f(a, b) { a ??= b }"])
 rule(ES, r"\?\.(?!\d)", "?.: ES2020 (a && a.b)", ["function f(a) { return a?.b }", "function f(a) { return a?.[0] }"])
+rule(ES, r"%", "%: the unit's engine gets the rest of a division wrong once it has compiled the function; only Probe.js may",
+     "function f(a) { return a % 8 }")
 rule(ES, r"\*\*", "**: ES2016 (Math.pow)", "function f(a) { return a ** 2 }")
 rule(ES, r"\basync\s+function\b|\basync\s*\(|\bawait\s+[\w$(]", "async or await: ES2017", ["async function f() { }", "function f() { await g() }"])
 rule(ES, r"\bfunction\s*\*|\byield\b", "generator: ES6", ["function* f() { }", "function f() { yield 1 }"])
@@ -371,7 +373,7 @@ def lint(folder=QML):
         shown = os.path.relpath(path, HERE).replace(os.sep, "/")
         found = look(kind, text)
         if name == MATHS_ALLOWED_IN:
-            found = [(line, what) for line, what in found if not what.startswith("Math.")]
+            found = [(line, what) for line, what in found if not what.startswith(("Math.", "%:"))]
         out += ["%s:%d: %s" % (shown, line, what) for line, what in found]
     return out
 

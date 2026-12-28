@@ -6,13 +6,13 @@
     {
       "id": "0x000000A7",
       "name": "Nearby",
-      "version": "0.2.1-beta",
-      "versionCode": 2,
-      "summary": "Beta. Ran on one car (2020 S60 T8). 0.2.0 once showed wrong distances there and the cause is not found yet. Wikipedia articles about places around the car.",
+      "version": "0.3.0-beta",
+      "versionCode": 3,
+      "summary": "Beta. Wikipedia articles about places around the car, on a dial and in a list. New screens in this version, not yet tried in a car.",
       "author": "Enzo Amorim",
-      "url": "packages/0x000000A7-0.2.1-beta.zip",
-      "size": 135368,
-      "sha256": "e176dc8311b0ad8eeeea0d8b05489a8c38f797f46af4876284f1b30e7c259019",
+      "url": "packages/0x000000A7-0.3.0-beta.zip",
+      "size": 141279,
+      "sha256": "1a04ba505a0059fe1fcad43d8ceb13379df8dc80241c72cfe2dbd1745f0cb5b9",
       "ihu": [
         "3.2"
       ]
@@ -20,13 +20,13 @@
     {
       "id": "0x000000A8",
       "name": "Logs to USB",
-      "version": "0.1.0-beta",
-      "versionCode": 1,
-      "summary": "Beta. Ran on one car (2020 S60 T8). Copies the logs of the unit's apps to a USB stick. Changes nothing on the unit.",
+      "version": "0.2.0-beta",
+      "versionCode": 2,
+      "summary": "Beta. 0.1.0 ran in one car (2020 S60 T8); this version has not yet. Copies the logs of the unit's apps to a USB stick. Changes nothing on the unit.",
       "author": "Enzo Amorim",
-      "url": "packages/0x000000A8-0.1.0-beta.zip",
-      "size": 40255,
-      "sha256": "cd88cd184d5a79ec82ad3a473e2fd130964bd76b121dae75afee20b4c1a0b784",
+      "url": "packages/0x000000A8-0.2.0-beta.zip",
+      "size": 38594,
+      "sha256": "68a1cf0d11258e399bcf4001f0c3dd933492a72d96edd39738f893c3e520cd2e",
       "ihu": [
         "3.2"
       ]

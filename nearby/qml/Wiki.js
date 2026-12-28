@@ -11,9 +11,10 @@ var PI = 3.141592653589793
 // ---- The app's own arithmetic ----
 // In a car (IHU 3.2, 27 Dec 2026) version 0.2.0 showed most places at "10 m N": the position and Wikipedia's
 // coordinates were right, the distances worked out from them were not. That version used the engine's Math.sin, cos,
-// asin, sqrt and atan2. Until it is known what the unit's engine does with them (Probe.js asks it), nothing that is
-// shown is worked out with them: everything below uses + - * / and comparisons only. tools/lint51.py refuses the
-// built-in functions in every file of this folder but Probe.js.
+// asin, sqrt and atan2. The unit's engine compiles a function that runs often, and what it compiles passes numbers to
+// sin, cos, pow and % in registers where they do not look (README.md, "Why the distances were wrong"). So nothing
+// that is shown is worked out with them: everything below uses + - * / and comparisons only, and tools/lint51.py
+// refuses the built-in functions and % in every file of this folder but Probe.js.
 
 // the nearest whole number, for numbers that fit in 32 bits
 function whole(v) { return v >= 0 ? (v + 0.5) | 0 : -((-v + 0.5) | 0) }
@@ -99,7 +100,8 @@ var POINTS = {
 }
 function cardinal(deg, lang) {
     var p = POINTS[lang] || POINTS.en
-    return p[whole(deg / 45) % 8]
+    var i = whole(deg / 45)
+    return p[i > 7 ? i - 8 : i]
 }
 
 // one decimal, none when it would be a nought: "1,3", "5"
@@ -143,6 +145,36 @@ function build(data, lat, lon) {
     }
     out.sort(function (a, b) { return a.dist - b.dist })
     return out
+}
+
+// where a place stands on a dial whose edge, `size` pixels from the middle, is `reach` metres away: r pixels out, x to
+// the right and y down from the middle. On a root scale; what is farther than the edge stands on it.
+function spot(dist, deg, reach, size) {
+    var r = dist > 0 && reach > 0 ? size * root(dist / reach) : 0
+    if (!(r < size)) r = size
+    return { r: r, x: r * sine(rad(deg)), y: -r * cosine(rad(deg)) }
+}
+
+// the direction in which the distances are written at the rings, so that the places do not cover them: the first of
+// these that has room at all three rings, or the one with the most room
+var FREE = [135, 120, 150, 60, 45, 75, 225, 240, 210, 300, 315, 285, 105, 255]
+function clear(items, reach, size, rings) {
+    var best = FREE[0], most = -1, i, j, k, least, at, p, dx, dy, d
+    for (i = 0; i < FREE.length; i++) {
+        least = 1e9
+        for (j = 0; j < rings.length; j++) {
+            at = spot(reach * rings[j], FREE[i], reach, size)
+            for (k = 0; k < items.length; k++) {
+                p = spot(items[k].dist, items[k].bearing, reach, size)
+                dx = (p.x - at.x) / 1.7; dy = p.y - at.y         // a label is wider than high
+                d = dx * dx + dy * dy
+                if (d < least) least = d
+            }
+        }
+        if (least > 24 * 24) return FREE[i]
+        if (least > most) { most = least; best = FREE[i] }
+    }
+    return best
 }
 
 function first(s) { return s.length ? s.charAt(0).toUpperCase() + s.slice(1) : s }
@@ -195,7 +227,7 @@ var WORDS = {
         welcome: "Wikipedia articles about the places around the car.",
         welcomeAsk: "To find them, the app sends the car's position, rounded to about 100 m, to Wikipedia. Nothing is sent before you agree, and there is no account.",
         goOnline: "Go online",
-        goOffline: "Go offline",
+        online: "Search Wikipedia",
         parked: "Read only while parked.",
         waitingFix: "Waiting for the car's position...",
         noGps: "This unit does not give apps its position.",
@@ -208,12 +240,13 @@ var WORDS = {
         clock: "The secure connection failed. Is the car's date right?",
         within: "%1 places within %2",
         one: "1 place within %2",
+        andMore: "and %1 more within %2",
         justNow: "just now",
         minAgo: "%1 min ago",
         hAgo: "%1 h ago",
         old: "from %1",
         moving: "Stop the car to read",
-        movingLong: "The article opens when the car stands still.",
+        movingLong: "Articles open when the car is parked",
         noText: "Wikipedia has no summary for this article.",
         source: "Text from Wikipedia, CC BY-SA 4.0",
         settings: "Settings",
@@ -226,7 +259,7 @@ var WORDS = {
         garbled: "Wikipedia's answer could not be read.",
         position: "The car's position",
         noFix: "Not known yet",
-        swap: "Exchange latitude and longitude",
+        swap: "Exchange",
         swapWhy: "If the position above is not where the car is, the unit may name the two numbers the other way round."
     },
     pt: {
@@ -236,7 +269,7 @@ var WORDS = {
         welcome: "Artigos da Wikipédia sobre os lugares ao redor do carro.",
         welcomeAsk: "Para encontrá-los, o app envia à Wikipédia a posição do carro, arredondada para cerca de 100 m. Nada é enviado antes de você aceitar, e não há conta.",
         goOnline: "Ficar online",
-        goOffline: "Ficar offline",
+        online: "Buscar na Wikipédia",
         parked: "Leia somente com o carro parado.",
         waitingFix: "Aguardando a posição do carro...",
         noGps: "Esta central não informa a posição aos apps.",
@@ -249,12 +282,13 @@ var WORDS = {
         clock: "A conexão segura falhou. A data do carro está certa?",
         within: "%1 lugares em um raio de %2",
         one: "1 lugar em um raio de %2",
+        andMore: "e mais %1 em até %2",
         justNow: "agora mesmo",
         minAgo: "há %1 min",
         hAgo: "há %1 h",
         old: "de %1",
         moving: "Pare o carro para ler",
-        movingLong: "O artigo abre quando o carro estiver parado.",
+        movingLong: "Os artigos abrem com o carro parado",
         noText: "A Wikipédia não tem resumo para este artigo.",
         source: "Texto da Wikipédia, CC BY-SA 4.0",
         settings: "Ajustes",
@@ -267,7 +301,7 @@ var WORDS = {
         garbled: "Não foi possível ler a resposta da Wikipédia.",
         position: "Posição do carro",
         noFix: "Ainda desconhecida",
-        swap: "Trocar latitude e longitude",
+        swap: "Trocar",
         swapWhy: "Se a posição acima não for onde o carro está, a central pode nomear os dois números ao contrário."
     },
     es: {
@@ -277,7 +311,7 @@ var WORDS = {
         welcome: "Artículos de Wikipedia sobre los lugares alrededor del coche.",
         welcomeAsk: "Para encontrarlos, la app envía a Wikipedia la posición del coche, redondeada a unos 100 m. No se envía nada antes de que aceptes, y no hay cuenta.",
         goOnline: "Conectar",
-        goOffline: "Desconectar",
+        online: "Buscar en Wikipedia",
         parked: "Lee solo con el coche parado.",
         waitingFix: "Esperando la posición del coche...",
         noGps: "Esta unidad no da su posición a las apps.",
@@ -290,12 +324,13 @@ var WORDS = {
         clock: "La conexión segura falló. ¿Es correcta la fecha del coche?",
         within: "%1 lugares en un radio de %2",
         one: "1 lugar en un radio de %2",
+        andMore: "y %1 más en %2",
         justNow: "ahora mismo",
         minAgo: "hace %1 min",
         hAgo: "hace %1 h",
         old: "de %1",
         moving: "Para el coche para leer",
-        movingLong: "El artículo se abre cuando el coche esté parado.",
+        movingLong: "Los artículos se abren con el coche parado",
         noText: "Wikipedia no tiene resumen de este artículo.",
         source: "Texto de Wikipedia, CC BY-SA 4.0",
         settings: "Ajustes",
@@ -308,7 +343,7 @@ var WORDS = {
         garbled: "No se pudo leer la respuesta de Wikipedia.",
         position: "Posición del coche",
         noFix: "Aún desconocida",
-        swap: "Intercambiar latitud y longitud",
+        swap: "Cambiar",
         swapWhy: "Si la posición de arriba no es donde está el coche, la unidad puede nombrar los dos números al revés."
     }
 }

@@ -5,6 +5,9 @@
  *   \HDD3\homebrew\logs\<App>\           the folder that homebrew apps share (aaayd's convention, SPAppstore docs/logging.md)
  *   \HDD3\Qt\<app's folder>\data\        where an app keeps its own files, and one level of folders in it (data\out ...)
  *   \Temp\
+ *   \HDD6\ScreenShots_log\NNN_<date and time>_R\    what the unit itself wrote down about a restart: the newest four, and
+ *                                        of each only the four files that say what failed (see record). The others there
+ *                                        hold pictures of the screen and the unit's numbers, and are left alone.
  * Where they go: \UH<n>\SensusLogs\NNNN\<folder>\<file>, with NNNN a number that is not there yet, and index.txt
  * beside the folders, which says what was copied and what was not. Nothing that exists is ever replaced.
  *
@@ -15,9 +18,10 @@
 static const u16 SHARED[] = { '\\', 'H', 'D', 'D', '3', '\\', 'h', 'o', 'm', 'e', 'b', 'r', 'e', 'w', '\\', 'l', 'o', 'g', 's', 0 };
 static const u16 APPS[] = { '\\', 'H', 'D', 'D', '3', '\\', 'Q', 't', 0 };
 static const u16 TEMP[] = { '\\', 'T', 'e', 'm', 'p', 0 };
+static const u16 RECORDS[] = { '\\', 'H', 'D', 'D', '6', '\\', 'S', 'c', 'r', 'e', 'e', 'n', 'S', 'h', 'o', 't', 's', '_', 'l', 'o', 'g', 0 };
 static const u16 ROOT[] = { 0 };
 
-enum { KIND_SHARED, KIND_DATA, KIND_INSIDE, KIND_TEMP };
+enum { KIND_SHARED, KIND_DATA, KIND_INSIDE, KIND_TEMP, KIND_RESTART };
 typedef struct {
   u16 from[LG_PATH];             /* the folder with the logs */
   u16 to[LG_NAME + 1];           /* its folder in the save, and its name on the screen */
@@ -27,7 +31,7 @@ typedef struct {
 } group;
 
 enum { S_BEGIN, S_GROUP, S_FILE, S_COPY, S_END };
-enum { LOOK_SHARED, LOOK_APPS, LOOK_TEMP, LOOK_COUNT };
+enum { LOOK_SHARED, LOOK_APPS, LOOK_TEMP, LOOK_RECORDS, LOOK_COUNT };
 
 static const lg_env *env;
 static group groups[LG_GROUPS];
@@ -49,8 +53,8 @@ static struct {
   u32 copied, copied_bytes, unread, cut, skipped, of;
   u32 file_bytes, file_size, file_left, file_error;
   /* what the screen is told */
-  int kind;
-  char said[420];
+  int kind, saved;                                       /* saved: the last save came to its end, with files on the stick */
+  char said[416];                                        /* with saved, a size of s whose negative is no "divide" to the A9 check: see Makefile.unit */
 } s;
 
 /* ---- names ---- */
@@ -75,6 +79,27 @@ static void wcopy(u16 *to, u32 cap, const u16 *from)
   u32 i = 0;
   for (; from[i] && i + 1 < cap; i++) to[i] = from[i];
   to[i] = 0;
+}
+
+/* "040_20261103080507_R", a folder of the unit's own record of a restart -> its date and time, 14 digits; or 0.
+ * Folders with other endings are records of something else (_DTC930086: a fault code). */
+static const u16 *restart_of(const u16 *name)
+{
+  u32 i;
+  for (i = 0; i < 18; i++) if (i == 3 ? name[i] != '_' : name[i] < '0' || name[i] > '9') return 0;
+  return name[18] == '_' && lower(name[19]) == 'r' && !name[20] ? name + 4 : 0;
+}
+/* A file of such a folder that says what failed: the program, its registers, and the messages before it */
+static int record(const u16 *name)
+{
+  static const char *const wanted[] = { "HL.TXT", "Exception.log", "Error.log", "SER_MSG.LOG" };
+  u32 i;
+  for (i = 0; i < 4; i++) if (lg_wlen(name) == lg_len(wanted[i]) && lg_wends(name, wanted[i])) return 1;
+  return 0;
+}
+static int is_log(const group *g, const lg_found *f)
+{
+  return !f->folder && (g->kind == KIND_RESTART ? record(f->name) : lg_wends(f->name, ".log"));
 }
 
 /* ---- the names of a folder, LG_LISTED at the most ---- */
@@ -148,7 +173,7 @@ static void count(group *g)
         group *in = add(g->from, "\\", l.f.name, 0, KIND_INSIDE, 0);
         if (in) name_it(in, 0, g->to, "-", l.f.name);
       }
-    } else if (lg_wends(l.f.name, ".log")) {
+    } else if (is_log(g, &l.f)) {
       if (usable(l.f.name, LG_NAME) && g->files < LG_PER_GROUP) {
         g->files++;
         g->bytes = l.f.size_high || g->bytes + l.f.size < g->bytes ? 0xFFFFFFFFu : g->bytes + l.f.size;
@@ -184,6 +209,34 @@ static void look_done(void)
   s.phase = LG_IDLE;
 }
 
+/* The newest records of a restart, the newest first. The unit numbers its folders in a ring, so the number says
+ * nothing about the age; the date does. */
+static void restarts(void)
+{
+  u16 newest[LG_RESTARTS][21];
+  u32 n = 0, i, k;
+  lister l;
+  if (list_begin(&l, RECORDS, "\\*")) do {
+    const u16 *when = l.f.folder ? restart_of(l.f.name) : 0;
+    if (!when) continue;
+    for (i = 0; i < n; i++) {
+      for (k = 0; k < 14 && when[k] == newest[i][4 + k]; k++) {}
+      if (k < 14 && when[k] > newest[i][4 + k]) break;
+    }
+    if (i >= LG_RESTARTS) continue;
+    if (n < LG_RESTARTS) n++;
+    for (k = n - 1; k > i; k--) wcopy(newest[k], 21, newest[k - 1]);
+    wcopy(newest[i], 21, l.f.name);
+  } while (list_next(&l, LG_LISTED));
+  for (i = 0; i < n; i++) {
+    group *g = add(RECORDS, "\\", newest[i], 0, KIND_RESTART, 0);
+    u16 day[9], hour[7];
+    wcopy(day, 9, newest[i] + 4);
+    wcopy(hour, 7, newest[i] + 12);
+    if (g) name_it(g, "Restart-", day, "-", hour);
+  }
+}
+
 static void save_begin(void);
 static void look_step(void)
 {
@@ -202,6 +255,9 @@ static void look_step(void)
   } else if (s.stage == LOOK_TEMP) {
     group *g = add(TEMP, 0, 0, 0, KIND_TEMP, 0);
     if (g) name_it(g, "Temp", 0, 0, 0);
+    s.stage = LOOK_RECORDS;
+  } else if (s.stage == LOOK_RECORDS) {
+    restarts();
     s.stage = LOOK_COUNT;
     s.at = 0;
   } else if (s.at < s.n) count(&groups[s.at++]);
@@ -376,7 +432,7 @@ static void save_begin(void)
   if (env->clock()) { lg_put(&t, ", "); put_date(&t, env->clock()); lg_put(&t, " UTC by the unit's clock"); }
   if (!line_end(&t)) { stopped(s.file_error); return; }
   t = line_begin();
-  lg_put(&t, "Only files whose names end in .log are copied. Logs can hold private things: look before you pass them on.");
+  lg_put(&t, "Copied are files whose names end in .log, and HL.TXT from the unit's own records of a restart. Logs can hold private things: look before you pass them on.");
   if (!line_end(&t)) { stopped(s.file_error); return; }
   say(LG_SAID_NOTHING, "");
 }
@@ -392,7 +448,7 @@ static void group_begin(void)
   if (!env->folder(path, &error) && !env->is_folder(path)) { stopped(error ? error : 1); return; }
   s.held = s.held_extra = 0;
   if (list_begin(&l, g->from, "\\*")) do {
-    if (l.f.folder || !lg_wends(l.f.name, ".log")) continue;
+    if (!is_log(g, &l.f)) continue;
     if (usable(l.f.name, LG_NAME) && s.held < LG_PER_GROUP) wcopy(names[s.held++].name, LG_NAME + 1, l.f.name);
     else s.held_extra++;
   } while (list_next(&l, LG_LISTED));
@@ -522,6 +578,7 @@ static void save_end(void)
   if (s.skipped) { lg_put(&t, " "); lg_put_u32(&t, s.skipped); lg_put(&t, " were left out."); }
   if (s.unread || s.cut || s.skipped) lg_put(&t, " index.txt there says which.");
   lg_put(&t, " You can take the stick out.");
+  s.saved = s.copied > 0;
   env->log(s.said);
   look_begin();
 }
@@ -552,6 +609,7 @@ void lg_command(int what, int value)
   (void)value;
   if (what != LG_CMD_SAVE || s.phase == LG_SAVING || s.then_save) return;
   s.then_save = 1;
+  s.saved = 0;
   say(LG_SAID_NOTHING, "");
   if (s.phase == LG_IDLE) look_begin();                  /* a save begins with a fresh look */
 }
@@ -581,8 +639,9 @@ const char *lg_state_json(void)
   lg_put(&t, ",\"done\":"); lg_put_u32(&t, s.phase == LG_SAVING ? s.copied : 0);
   lg_put(&t, ",\"of\":"); lg_put_u32(&t, s.phase == LG_SAVING ? (s.of > s.copied ? s.of : s.copied) : 0);
   lg_put(&t, ",\"kind\":"); lg_put_u32(&t, (u32)s.kind);
+  lg_put(&t, ",\"saved\":"); lg_put_u32(&t, (u32)s.saved);
   lg_put(&t, ",\"said\":"); lg_put_json(&t, s.said);
   lg_put(&t, "}");
-  if (t.failed) lg_copy(state, sizeof state, "{\"v\":\"" LG_VERSION "\",\"phase\":0,\"saving\":0,\"stick\":0,\"folders\":0,\"files\":0,\"size\":\"0 bytes\",\"groups\":[],\"more\":0,\"done\":0,\"of\":0,\"kind\":2,\"said\":\"The list is too long to show.\"}");
+  if (t.failed) lg_copy(state, sizeof state, "{\"v\":\"" LG_VERSION "\",\"phase\":0,\"saving\":0,\"stick\":0,\"folders\":0,\"files\":0,\"size\":\"0 bytes\",\"groups\":[],\"more\":0,\"done\":0,\"of\":0,\"kind\":2,\"saved\":0,\"said\":\"The list is too long to show.\"}");
   return state;
 }

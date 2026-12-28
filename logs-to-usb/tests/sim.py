@@ -208,7 +208,7 @@ def save(cpu, args=''):
                re.fullmatch(r'8 files, \d+ KB saved to SensusLogs\\0001\. You can take the stick out\.', s[-1]['said']))
         whole(bad, root)
         text = (saved(root) / 'index.txt').read_bytes().decode('utf-8') if (saved(root) / 'index.txt').is_file() else ''
-        expect(bad, 'the head of index.txt', text[:120], re.match(r'Logs to USB 0\.1\.0-beta\r\nsaved to SensusLogs\\0001 on \\UH1(, \d{4}-\d\d-\d\d \d\d:\d\d:\d\d UTC by the unit\'s clock)?\r\n', text))
+        expect(bad, 'the head of index.txt', text[:120], re.match(r'Logs to USB 0\.2\.0-beta\r\nsaved to SensusLogs\\0001 on \\UH1(, \d{4}-\d\d-\d\d \d\d:\d\d:\d\d UTC by the unit\'s clock)?\r\n', text))
         expect(bad, 'the index about Lysview\'s folder', text, '\r\n\\HDD3\\Qt\\0x000000B9\\data\\out  ->  Qt-0x000000B9-data-out\r\n    view-0001.log    6800 bytes\r\n    view-0002.log    28800 bytes\r\n' in text)
         expect(bad, 'the end of index.txt', text[-120:], re.search(r'\r\n8 files, \d+ bytes\. 0 could not be read, 0 are cut, 0 were left out\.\r\n$', text))
         expect(bad, 'the app\'s own log among the copies', on_stick(root), (saved(root) / 'LogsToUSB/view.log').is_file())
@@ -227,6 +227,24 @@ def save_twice(name, exe):
     whole(bad, root, n='0008')
     whole(bad, root, n='0009')
     expect(bad, 'the older save', 'changed', (root / 'UH1/SensusLogs/0007/keep.txt').read_bytes() == b'an older save' and len(list((root / 'UH1/SensusLogs/0007').iterdir())) == 1)
+    return bad
+
+
+def restarts(name, exe):
+    """the unit has records of its own restarts: the newest four are saved, of each what says what failed"""
+    ring = 'HDD6/ScreenShots_log/'
+    when = ('250_20261227231455_R', '003_20261228010203_R', '251_20261227231500_R', '120_20260601120000_R', '001_20261226080000_R', '252_20261228020000_DTC930086')
+    files = {**UNIT, **{f'{ring}{w}/{n}': f'{w} {n}'.encode() for w in when for n in ('HL.TXT', 'Exception.log', 'IHUInfo.txt', 'FILEMGR.LOG', '040.bmp')}}
+    root = unit(name, files)
+    log = run(name, f'{OPEN} {SAVE} --exit-after 5', exe)
+    bad = faults(log)
+    s = states(log)
+    expect(bad, 'the last stateJson', s[-1:], s and s[-1]['kind'] == 1 and 'saved to SensusLogs\\0001' in s[-1]['said'])
+    got = sorted(str(f.relative_to(root / 'UH1/SensusLogs/0001')) for f in (root / 'UH1/SensusLogs/0001').rglob('*') if f.is_file() and 'Restart-' in str(f))
+    want = sorted(f'Restart-{w[4:12]}-{w[12:18]}/{n}' for w in when[:3] + when[4:5] for n in ('HL.TXT', 'Exception.log'))
+    expect(bad, 'the records on the stick', got, got == want)
+    expect(bad, 'what is in one', '', got == want and (root / 'UH1/SensusLogs/0001/Restart-20261227-231455/HL.TXT').read_bytes() == b'250_20261227231455_R HL.TXT')
+    expect(bad, 'the files of the unit', 'changed', unit_side(root) == files)
     return bad
 
 
@@ -350,7 +368,7 @@ def guard(name, exe):
 
 SCENES = {
     'a15': life('a15'), 'a9': life('a9'), 'no-hmi': no_hmi,
-    'save': save('a9'), 'save-a15': save('a15'), 'save-twice': save_twice, 'no-stick': no_stick, 'write-failure': write_failure, 'stick-full': stick_full,
+    'save': save('a9'), 'save-a15': save('a15'), 'save-twice': save_twice, 'restarts': restarts, 'no-stick': no_stick, 'write-failure': write_failure, 'stick-full': stick_full,
     'big-file': big_file, 'hidden': hidden, 'closing': closing, 'guard': guard, 'no-qml': no_qml,
     'no-memory': trouble('memory', []), 'no-paint': trouble('paint', ['showing the window again', 'first frame']), 'qt-talks': trouble('message', ['[qt 1] something of Qt']),
 }
@@ -372,7 +390,7 @@ def main():
     if unknown: sys.exit(f'no scene {unknown}; there are: contract {" ".join(SCENES)}')
     exe = HERE / 'build/unit/logstousb.exe'
     if not exe.exists(): sys.exit(f'there is no {exe}: make -f Makefile.unit')
-    if not shutil.which('xvfb-run') and not os.environ.get('DISPLAY'): sys.exit('the simulator needs a display: install xvfb-run')
+    if not shutil.which('xvfb-run') and not os.environ.get('DISPLAY') and sys.platform != 'darwin': sys.exit('the simulator needs a display: install xvfb-run')
     for d in ('app', *(only or [d.name for d in OUT.glob('*')])):
         subprocess.run(['umount', str(OUT / d / 'root/UH1')], capture_output=True)       # a stick that an earlier run left mounted
         shutil.rmtree(OUT / d, ignore_errors=True)

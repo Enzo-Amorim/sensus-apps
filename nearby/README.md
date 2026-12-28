@@ -3,12 +3,11 @@
 An app for the Sensus head unit of Volvo's SPA and CMA cars: Wikipedia articles about the places around the car, nearest
 first, with distance and direction. It is meant to stand in for Volvo's own "Wikilocation" app, which no longer works.
 
-**Status: beta 0.2.1. Version 0.2.0 ran in one car and showed wrong distances; 0.2.1 has not run in any.** On
-27 December 2026 version 0.2.0 was installed from a Homebrew repository on a 2020 S60 with an IHU 3.2. It started, found
-the car, reached Wikipedia and listed the 19 real places around it, but most of them stood at "10 m N". Version 0.2.1
-works distances out another way and asks the unit's engine what went wrong; everything about 0.2.1 was checked on a PC
-and in an ARM simulator only. Software that is not Volvo's can damage a head unit for good; a head unit is expensive.
-Read "What is proven" before you put it on yours.
+**Status: beta 0.3.0, not yet run in a car.** It is 0.2.1 with new screens. Version 0.2.1 was installed from a Homebrew
+repository on a 2020 S60 with an IHU 3.2 on 28 December 2026: it started, found the car, reached Wikipedia, and its
+distances looked right to the owner. Version 0.2.0 had shown wrong ones in the same car the evening before. Software
+that is not Volvo's can damage a head unit for good; a head unit is expensive. Read "What is proven" before you put it
+on yours.
 
 ![The screens](docs/screens.png)
 
@@ -19,8 +18,11 @@ Read "What is proven" before you put it on yours.
 * Asks once, on its first screen, whether it may go online. Before that nothing is sent and the car is not asked where it is.
 * Sends the car's position to Wikipedia, rounded to three decimals (about 100 m), and shows up to 20 articles within
   1, 5 or 10 km, in Portuguese, English or Spanish.
-* Shows the list in the app's place on the home screen (three nearest) and in full screen (all of them); a tap on a
-  place opens the first sentences of its article.
+* Shows the nearest place large, beside a dial with all of them: the car in the middle, north up, each place at its
+  true direction, on a root scale, so that the near ones do not lie on top of each other. The full screen lists the
+  other places under it; a tap on a place opens the first sentences of its article.
+* Looks like the unit it runs on: a black ground, thin lines, one orange. It asks for the unit's own typeface by its
+  name and carries no copy of it; where there is none, the usual one is shown.
 * Keeps articles closed while the car drives. Whether it drives is worked out from the positions the car gives: faster
   than about 9 km/h closes an open article and locks the list. Slower than that, or if the car stops giving positions,
   articles open.
@@ -31,7 +33,7 @@ Read "What is proven" before you put it on yours.
 
 ### Seen in a car
 
-One car, one evening: a 2020 S60 T8 with an IHU 3.2, version 0.2.0-beta, 27 December 2026.
+One car: a 2020 S60 T8 with an IHU 3.2, version 0.2.0-beta on 27 December 2026 and 0.2.1-beta on the 28th.
 
 * **It installs from a Homebrew repository.** Homebrew 1.2.0 read the repository's index, fetched the zip and
   installed it without a restart.
@@ -47,35 +49,38 @@ One car, one evening: a 2020 S60 T8 with an IHU 3.2, version 0.2.0-beta, 27 Dece
   coordinates for every place, and the position was right, so the fault was in what the screens worked out from the
   two: version 0.2.0 did that with the engine's `Math.sin`, `cos`, `asin`, `sqrt` and `atan2`.
 
-### What 0.2.1 changes, and how sure that is
+* **With 0.2.1 the list looked right to the owner.** Nobody measured the distances. Its 39 questions to the engine all
+  came back right.
 
-**Why the car's engine gave those numbers is not known.** The working theory is that some of its built-in functions
-return wrong values (perhaps an answer kept from an earlier call). It is a theory until a log from a car is read.
-So 0.2.1 does two things:
+### Why the distances were wrong
 
-* **Nothing that is shown uses those functions any more.** `qml/Wiki.js` has its own square root, sine, cosine,
-  arcsine and angle, made of `+ - * /` and comparisons only, and its own pi and rounding. Removed from it: `Math.PI`
-  (two uses), `Math.sin` (five), `Math.cos` (six), `Math.asin`, `Math.sqrt`, `Math.atan2`, `Math.min`, `Math.max` (one
-  each) and `Math.round` (six, in distances, directions and ages). `tools/lint51.py` now refuses `Math.sin`, `cos`,
-  `tan`, `asin`, `acos`, `atan`, `atan2`, `sqrt`, `pow`, `exp`, `log` and `PI` in every file of `qml/` but `Probe.js`.
-  Still used, in layout only, where a wrong value would misplace something and not misinform: `Math.max` in
-  `main.qml`, `Full.qml`, `Tap.qml`, `Article.qml` and `Half.qml`, and `Math.min`, `Math.floor` and `Math.round` in
-  `Half.qml`. `toFixed` is still used for kilometres with one decimal and for the position in the settings; the car
-  showed the position correctly with it.
-* **It asks the engine.** About two and a half seconds after each start `qml/Probe.js` puts 39 fixed questions to the
-  engine (`Math.sin(0.001)` before and after `Math.sin(0)`, cosines of both signs, square roots, `asin`, `atan2`,
-  `Math.PI`, plain division, reading a decimal number from a text and from JSON, rounding, and the 0.2.0 formulas on
-  a fixed pair of positions that is nobody's). The logic writes one line of the log for each, for example
-  `[maths] 08 Math.cos(-0.4) = 0.921060994 expected 0.921060994 ok`, or `... WRONG`, and a last line with the count.
-  For the first three lists of a run it also says, for up to five places, how the 0.2.0 formulas compare with what
-  is shown: `[maths] place 1 of a list, 1 to 5 km away: the 0.2.0 distance is 0 % of the shown one, its direction
-  47 degrees off`. Those lines hold a percentage, an angle and one of three bands of distance: no position, no
-  distance in metres and no name. Nothing on the screen depends on any of it. The log is
-  `\HDD3\homebrew\logs\NearbyWiki\view.log`, which the app Logs to USB copies to a stick.
+Found on 28 December 2026 by running the unit's own JavaScript engine (`Qt5V8.dll`, V8 3.15.2) in an ARM emulator on a
+PC. **It has not been seen happening inside a car**; the wrong numbers it gives have the same shape as the ones in the
+car.
 
-Whether 0.2.1 shows right distances in a car is **not proven**: if the fault is somewhere other than those
-functions (in plain arithmetic, or in how the engine keeps numbers), the new code can be wrong in the same way. The
-log will say: the questions include plain arithmetic.
+The engine compiles a function to machine code after it has run a few hundred times. That machine code hands numbers
+to the unit's `sin`, `cos`, `pow` and the rest of a division (`%`) in one kind of register, and those functions look
+for them in another. They work on leftovers. With the formulas of 0.2.0 every pair of positions came out right at
+first and wrong after enough runs: 7564 m at 70 degrees became 2613 m at 0 degrees, the north-south part alone. With
+the compiler switched off, or with the hand-over corrected, all of them were right.
+
+Wrong in compiled code on this engine: `Math.sin`, `Math.cos`, `Math.tan`, `Math.log`, `Math.pow` with an exponent
+that is not whole, and `%` on numbers that are not whole. Right in the same test: `sqrt`, `asin`, `acos`, `atan`,
+`atan2`, `exp`, `floor`, `ceil`, `round`, `abs`, `min`, `max`, `+ - * /` and `toFixed`. An app that turns or measures
+anything in QML should do as this one does, or keep that arithmetic out of JavaScript.
+
+What this app does about it:
+
+* **Nothing that is shown uses those functions.** `qml/Wiki.js` has its own square root, sine, cosine, arcsine and
+  angle, made of `+ - * /` and comparisons only. The arithmetic of 0.2.1, run hot in the same emulator, gave the right
+  distance and direction for 400 of 400 new pairs. `tools/lint51.py` refuses those functions, and `%`, in every file
+  of `qml/` but `Probe.js`.
+* **It still asks the engine.** About two and a half seconds after each start `qml/Probe.js` puts 39 fixed questions to
+  it and the log gets one line for each, for example `[maths] 08 Math.cos(-0.4) = 0.921060994 expected 0.921060994 ok`.
+  It asks each question once, before anything is compiled, so 39 right answers say nothing about compiled code. For the
+  first three lists of a run the log also says, for up to five places, how the 0.2.0 formulas compare with what is
+  shown. Those lines hold a percentage, an angle and one of three bands of distance: no position, no distance in metres
+  and no name. The log is `\HDD3\homebrew\logs\NearbyWiki\view.log`, which the app Logs to USB copies to a stick.
 
 ### Checked on a PC
 
@@ -91,11 +96,10 @@ log will say: the questions include plain arithmetic.
 
 Not proven, and only a car can say:
 
-1. **Version 0.2.1 itself.** No car has run it. What a car showed was 0.2.0.
-2. **Right distances and directions on a unit.** See above.
-3. **The questions to the engine on a unit.** `Probe.js` ran in the engines of Qt 6 and Qt 5.15, where every answer is
-   the expected one. It is written so that a question that fails is caught and said, but it has not met the unit's
-   engine.
+1. **Version 0.3.0 itself.** No car has run it. What a car showed was 0.2.0 and 0.2.1.
+2. **Measured distances and directions on a unit.** With 0.2.1 they looked right; nobody checked them against a map.
+3. **The unit's typeface.** Its name is asked for as Qt reads it from the unit's own files; whether the unit's Qt hands
+   it to an app has not been seen.
 4. **More than one car, one evening.** The list, the settings and the language were used. An article was not reported
    on, nor the place on the home screen, the lock while driving, a drive, a tunnel, the car's own modem, or a second
    start after the unit slept.
@@ -155,7 +159,7 @@ On 2026-12-28, from an empty `build/`, with `SLINT` set, `PY_QT5` given and
 
 ## Installing
 
-Version 0.2.0 was installed once, from a Homebrew repository, on one IHU 3.2 (see "Seen in a car"). The USB files below have not been tried. What the community's documents say, and what this project makes:
+Versions 0.2.0 and 0.2.1 were installed from a Homebrew repository on one IHU 3.2 (see "Seen in a car"). The USB files below have not been tried. What the community's documents say, and what this project makes:
 
 * **Homebrew** (aaayd's app store on the unit) installs zips from a repository on GitHub. `make package` writes such a
   repository to `build/package/repo` (`spappstore.json` and `packages/`). Put that folder into a GitHub repository of

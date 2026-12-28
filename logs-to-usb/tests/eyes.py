@@ -4,19 +4,20 @@ app's logic behind it (tools/pchost.py), and ways to read what is on the screen 
 import json
 import os
 import sys
+import tempfile
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 os.environ.setdefault("QT_LOGGING_RULES", "qt.qpa.*=false")
 try:                                    # Qt 6, or Qt 5.15 (PySide2, Python up to 3.10): the older one is nearer to the unit's Qt 5.1
     from PySide6.QtCore import QEventLoop, QPoint, Qt, QTimer, QUrl, qVersion  # noqa: E402
-    from PySide6.QtGui import QFont, QGuiApplication  # noqa: E402
+    from PySide6.QtGui import QFont, QFontDatabase, QGuiApplication  # noqa: E402
     from PySide6.QtQml import QQmlComponent  # noqa: E402
     from PySide6.QtQuick import QQuickView  # noqa: E402
     from PySide6.QtTest import QTest  # noqa: E402
 except ImportError:
     os.environ.setdefault("QT_QUICK_BACKEND", "software")      # off the screen, Qt 5 has no OpenGL
     from PySide2.QtCore import QEventLoop, QPoint, Qt, QTimer, QUrl, qVersion  # noqa: E402
-    from PySide2.QtGui import QFont, QGuiApplication  # noqa: E402
+    from PySide2.QtGui import QFont, QFontDatabase, QGuiApplication  # noqa: E402
     from PySide2.QtQml import QQmlComponent  # noqa: E402
     from PySide2.QtQuick import QQuickView  # noqa: E402
     from PySide2.QtTest import QTest  # noqa: E402
@@ -24,6 +25,8 @@ except ImportError:
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SHOTS = os.path.join(HERE, "build", "shots" if qVersion().startswith("6") else "shots-qt5")
+if os.environ.get("SHOW_FONTS"):        # pictures in typefaces that are not ours stay out of the project
+    SHOTS = os.path.join(tempfile.gettempdir(), "logs-to-usb-shots")
 
 
 # The test's eyes: a piece of QML that walks the visible items and answers in JSON. Reading the items from Python
@@ -54,23 +57,57 @@ QtObject {
         var p = i.mapToItem(root, i.width / 2, i.height / 2)
         return [Math.round(p.x), Math.round(p.y)]
     }
+    // where the letters of a text stand, or the edges of anything else, on the screen
+    function box(i) {
+        var p = i.mapToItem(root, 0, 0), w = i.width, h = i.height
+        if (isText(i)) {
+            w = i.contentWidth; h = Math.max(i.height, i.contentHeight)
+            if (i.horizontalAlignment === Text.AlignRight) p.x += i.width - w
+        }
+        return { what: i.objectName || i.text.substring(0, 40), l: p.x, t: p.y, r: p.x + w, b: p.y + h }
+    }
+    function inside(i, name) { while (i) { if (i.objectName === name) return true; i = i.parent } return false }
+    // what cannot be read whole: texts that end in "...", texts and buttons outside the app's area, and any two that
+    // touch each other. In the list a long name may end in "...", and rows above and below its room are not looked at.
+    function cut(all) {
+        var out = [], free = [], rows = {}, k, n, i, b
+        for (k = 0; k < all.length; k++) {
+            i = all[k]
+            var part = ["go", "wider", "list", "drawing"].indexOf(i.objectName) >= 0
+            if (!part && !isText(i)) continue
+            b = box(i)
+            if (isText(i) && i.truncated && !inside(i, "list")) out.push("ends early: " + b.what)
+            if (b.l < root.placeX || b.r > root.placeX + root.placeWidth) out.push("outside: " + b.what)
+            if (!inside(i, "list") || part) {
+                if (b.t < root.placeY || b.b > root.placeY + root.placeHeight) out.push("outside: " + b.what)
+                if (part || !(inside(i, "go") || inside(i, "wider"))) free.push(b)
+                else if (i.contentWidth > i.parent.width - 8) out.push("wider than its button: " + b.what)
+            } else {
+                n = "row " + Math.round(i.parent.mapToItem(root, 0, 0).y)
+                if (rows[n] === undefined) rows[n] = []
+                rows[n].push(b)
+            }
+        }
+        touching(free, out)
+        for (n in rows) touching(rows[n], out)
+        return out
+    }
+    function touching(boxes, out) {
+        for (var a = 0; a < boxes.length; a++) for (var c = a + 1; c < boxes.length; c++) {
+            var p = boxes[a], q = boxes[c]
+            if (p.l < q.r && q.l < p.r && p.t < q.b && q.t < p.b) out.push(p.what + " touches " + q.what)
+        }
+    }
     function run(q) {
         var all = seen(root, []), k, out = []
         if (q.op === "texts") { for (k = 0; k < all.length; k++) if (isText(all[k])) out.push(all[k].text); return out }
         if (q.op === "count") { for (k = 0; k < all.length; k++) if (all[k].objectName === q.name) out.push(1); return out.length }
         if (q.op === "name") { for (k = 0; k < all.length; k++) if (all[k].objectName === q.name) return spot(all[k]); return null }
+        if (q.op === "text") { for (k = 0; k < all.length; k++) if (all[k].objectName === q.name) return all[k].text; return null }
         if (q.op === "words") { for (k = 0; k < all.length; k++) if (isText(all[k]) && all[k].text.indexOf(q.words) >= 0) return spot(all[k]); return null }
         if (q.op === "app") { var v = app()[q.prop]; return v === undefined ? null : v }
-        if (q.op === "cut") {
-            // texts that stand outside the app's area
-            for (k = 0; k < all.length; k++) {
-                var i = all[k]
-                if (!isText(i) || i.width <= 0) continue
-                var x = i.mapToItem(root, 0, 0).x
-                if (x < root.placeX || x + Math.min(i.width, i.contentWidth || 0) > root.placeX + 748) out.push(i.text.substring(0, 40))
-            }
-            return out
-        }
+        if (q.op === "drawn") { for (k = 0; k < all.length; k++) if (all[k].objectName === "drawing") return [all[k].stick, all[k].part]; return null }
+        if (q.op === "cut") return cut(all)
         return null
     }
     onAskChanged: answer = JSON.stringify(run(JSON.parse(ask)))
@@ -94,6 +131,9 @@ class Screen:
     def __init__(self, host):
         self.qt = QGuiApplication.instance() or QGuiApplication(sys.argv[:1])
         self.qt.setFont(QFont("Open Sans"))
+        for name in sorted(os.listdir(os.environ["SHOW_FONTS"])) if os.environ.get("SHOW_FONTS") else []:
+            if name.lower().endswith(".ttf"):   # SHOW_FONTS=a folder of typefaces: a closer look for whoever has the unit's
+                QFontDatabase.addApplicationFont(os.path.join(os.environ["SHOW_FONTS"], name))
         self.warnings = []                      # what the screens complain of while they run, as texts
         self.blind = False
         self.missed = []                        # taps that found nothing to tap
@@ -196,5 +236,13 @@ class Screen:
             self.blind = True
 
     def cut_off(self):
-        """texts that stand outside the app's area"""
+        """texts and buttons that are cut off, stand outside the app's area, or touch each other"""
         return self.see(op="cut")
+
+    def drawn(self):
+        """the picture of the unit, the wire and the stick: [whether a stick is drawn as there, how much of the wire is filled]"""
+        return self.see(op="drawn")
+
+    def large(self):
+        """the large answer and the small words beside it, as one text"""
+        return " ".join(t for t in (self.see(op="text", name="answer"), self.see(op="text", name="beside")) if t)

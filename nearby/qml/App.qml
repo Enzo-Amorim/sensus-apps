@@ -5,6 +5,7 @@
 import QtQuick 2.0
 import "Wiki.js" as Wiki
 import "Probe.js" as Probe
+import "Look.js" as Look
 
 Item {
     id: app
@@ -232,6 +233,7 @@ Item {
         horizontalAlignment: Text.AlignHCenter
         wraps: true
         level: app.silent ? "text" : "fine"
+        font.pixelSize: 28
         text: app.silent ? app.tr("silent") : app.tr("starting")
     }
 
@@ -255,15 +257,16 @@ Item {
         visible: app.notice
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom; anchors.bottomMargin: 16
-        width: parent.width - 32; height: 76
-        radius: 12
-        color: "#ffd9a8"
+        width: parent.width - 80; height: 92
+        radius: 2
+        color: Look.PANEL
+        border.width: 2
+        border.color: Look.MARK
         Words {
             anchors.centerIn: parent
             width: parent.width - 48
             horizontalAlignment: Text.AlignHCenter
-            font.bold: true
-            color: "#10151b"
+            level: "heading"
             text: app.tr("moving")
         }
         MouseArea { anchors.fill: parent; onClicked: { noticeTime.stop(); app.notice = false } }

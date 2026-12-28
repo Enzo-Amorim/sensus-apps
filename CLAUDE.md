@@ -45,9 +45,9 @@ hand-off and has NOT been run on a Mac yet, so read it before running it.
 - Nothing is called working until it has been seen in a car. One car is one car.
 - No firmware or operating-system changes. Apps have no service unless there is a strong reason: nothing starts with the car.
 - QML that runs on the unit: QtQuick 2.0 and ES5 only (`tools/lint51.py`).
-- Open bug hunt: Nearby 0.2.0 once showed wrong distances in a car (most rows "10 m N") with a correct position and a
-  correct answer from Wikipedia. The first theory, that the unit's JavaScript engine gets trigonometry wrong, is
-  DISPROVEN: the 0.2.1 self-test in the car's log shows 39 of 39 built-in results correct, and the 0.2.0 formulas agree
-  with the new ones there. 0.2.1 looked right in the car, but nobody knows why 0.2.0 failed, so treat it as not fixed.
+- The unit's JavaScript engine gets `Math.sin`, `cos`, `tan`, `log`, `pow` (fractional exponent) and `%` (non-integers)
+  wrong once it has compiled a function, which is why Nearby 0.2.0 showed wrong distances (shown in an emulator, not
+  seen inside a car; see `nearby/README.md`). No QML of ours uses them: use the functions in `nearby/qml/Wiki.js`.
+  `nearby/tools/lint51.py` refuses them.
 - Logs follow the shared-log rule: nothing private (no position, no names of networks or places).
 - Never commit anything from a car: no dumps, no extracted Volvo files, no chassis number, no position, no phone numbers.

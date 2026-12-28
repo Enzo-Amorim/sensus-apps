@@ -4,19 +4,20 @@ app's logic behind it (tools/pchost.py), and ways to read what is on the screen 
 import json
 import os
 import sys
+import tempfile
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 os.environ.setdefault("QT_LOGGING_RULES", "qt.qpa.*=false")
 try:                                    # Qt 6, or Qt 5.15 (PySide2, Python up to 3.10): the older one is nearer to the unit's Qt 5.1
     from PySide6.QtCore import QEventLoop, QPoint, Qt, QTimer, QUrl, qVersion  # noqa: E402
-    from PySide6.QtGui import QFont, QGuiApplication  # noqa: E402
+    from PySide6.QtGui import QFont, QFontDatabase, QGuiApplication  # noqa: E402
     from PySide6.QtQml import QQmlComponent  # noqa: E402
     from PySide6.QtQuick import QQuickView  # noqa: E402
     from PySide6.QtTest import QTest  # noqa: E402
 except ImportError:
     os.environ.setdefault("QT_QUICK_BACKEND", "software")      # off the screen, Qt 5 has no OpenGL
     from PySide2.QtCore import QEventLoop, QPoint, Qt, QTimer, QUrl, qVersion  # noqa: E402
-    from PySide2.QtGui import QFont, QGuiApplication  # noqa: E402
+    from PySide2.QtGui import QFont, QFontDatabase, QGuiApplication  # noqa: E402
     from PySide2.QtQml import QQmlComponent  # noqa: E402
     from PySide2.QtQuick import QQuickView  # noqa: E402
     from PySide2.QtTest import QTest  # noqa: E402
@@ -24,6 +25,8 @@ except ImportError:
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SHOTS = os.path.join(HERE, "build", "shots" if qVersion().startswith("6") else "shots-qt5")
+if os.environ.get("SHOW_FONTS"):        # pictures in typefaces that are not ours stay out of the project
+    SHOTS = os.path.join(tempfile.gettempdir(), "nearby-shots")
 
 
 # The test's eyes: a piece of QML that walks the visible items and answers in JSON. Reading the items from Python
@@ -49,7 +52,10 @@ QtObject {
         while (f && f.contentY === undefined) f = f.parent
         if (f) {
             var y = i.mapToItem(f, 0, i.height / 2).y
-            if (y < 40 || y > f.height - 60) f.contentY = Math.max(0, Math.min(Math.max(0, f.contentHeight - f.height), f.contentY + y - f.height / 2))
+            if (y < 40 || y > f.height - 60) {
+                var top = f.originY || 0        // a list with a header begins above 0
+                f.contentY = Math.max(top, Math.min(Math.max(top, top + f.contentHeight - f.height), f.contentY + y - f.height / 2))
+            }
         }
         var p = i.mapToItem(root, i.width / 2, i.height / 2)
         return [Math.round(p.x), Math.round(p.y)]
@@ -94,6 +100,9 @@ class Screen:
     def __init__(self, host):
         self.qt = QGuiApplication.instance() or QGuiApplication(sys.argv[:1])
         self.qt.setFont(QFont("Open Sans"))
+        for name in sorted(os.listdir(os.environ["SHOW_FONTS"])) if os.environ.get("SHOW_FONTS") else []:
+            if name.lower().endswith(".ttf"):   # SHOW_FONTS=a folder of typefaces: a closer look for whoever has the unit's
+                QFontDatabase.addApplicationFont(os.path.join(os.environ["SHOW_FONTS"], name))
         self.warnings = []                      # what the screens complain of while they run, as texts
         self.blind = False
         self.missed = []                        # taps that found nothing to tap

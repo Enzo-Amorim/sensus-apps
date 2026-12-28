@@ -10,8 +10,8 @@ with the car parked.
 
 | App | What it does | Version | Proven in a car |
 |---|---|---|---|
-| Nearby | Wikipedia articles about places around the car | 0.2.1-beta | Yes, with an open question. On a 2020 S60 T8 (IHU 3.2) it finds the car's position, gets places from Wikipedia and shows distances that looked right, 28 Dec 2026. 0.2.0 showed wrong distances once in the same car; the cause has not been found, so it may come back |
-| Logs to USB | Copies the logs of the unit's homebrew apps to a USB stick, so a crash can be read afterwards. Changes nothing on the unit | 0.1.0-beta | Yes. On a 2020 S60 T8 (IHU 3.2) it listed the logs and saved them to a stick, 27 Dec 2026 |
+| Nearby | Wikipedia articles about places around the car | 0.3.0-beta | This version, with new screens: not yet. 0.2.1 did, on a 2020 S60 T8 (IHU 3.2), 28 Dec 2026: it found the car's position, got places from Wikipedia and showed distances that looked right. 0.2.0 had shown wrong ones; [the cause](nearby/README.md#why-the-distances-were-wrong) is known and avoided |
+| Logs to USB | Copies the logs of the unit's homebrew apps, and what the unit wrote down about its last restarts, to a USB stick, so a crash can be read afterwards. Changes nothing on the unit | 0.2.0-beta | This version, with new screens and the unit's own records: not yet. 0.1.0 did, on a 2020 S60 T8 (IHU 3.2), 27 Dec 2026: it listed the logs and saved them to a stick |
 
 ## Install
 
@@ -25,8 +25,8 @@ This repository is not listed on Homebrew's Discover page while its apps are unp
 * They are ordinary apps. Nothing here changes the car's firmware or operating system.
 * Nearby asks Wikipedia for places near the car's position, over HTTPS, and shows them. It sends the position
   rounded to three decimal places (about 100 m) and nothing else about the car. It has no part that starts with the car.
-* Logs to USB reads files ending in `.log` from the apps' folders and writes copies to a new folder on the stick. It has
-  no network and no part that starts with the car. Logs can hold private things: look before you pass them on.
+* Logs to USB reads files ending in `.log` from the apps' folders, and four files of each of the unit's own records of a
+  restart, and writes copies to a new folder on the stick. It has no network and no part that starts with the car. Logs can hold private things: look before you pass them on.
 
 ## Source and licence
 

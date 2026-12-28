@@ -8,6 +8,8 @@
  * What it does with the unit, and nothing else:
  *   reads   the names in \HDD3\homebrew\logs, \HDD3\Qt, \HDD3\Qt\<app>\data and its folders, \Temp, and \UH* (the sticks)
  *   reads   files there whose names end in .log
+ *   reads   the names in \HDD6\ScreenShots_log, where the unit keeps its own records, and in its four newest folders of a
+ *           restart the files HL.TXT, Exception.log, Error.log and SER_MSG.LOG
  *   makes   \UH<n>\SensusLogs, a new folder NNNN in it, folders in that, and new files in those
  * It has no way to change, rename or delete anything: lg_env has no call for it. */
 #pragma once
@@ -17,7 +19,7 @@ typedef unsigned short u16;
 typedef unsigned int u32;
 typedef int i32;
 
-#define LG_VERSION "0.1.0-beta"
+#define LG_VERSION "0.2.0-beta"
 
 enum {
   LG_NAME = 100,                 /* the longest name of a folder or file that is taken, in UTF-16 units */
@@ -28,6 +30,7 @@ enum {
   LG_LISTED = 4000,              /* names of one folder that are looked at */
   LG_SHOWN = 40,                 /* folders that the screen is told of by name */
   LG_STICKS = 8,
+  LG_RESTARTS = 4,               /* the unit's own records of a restart: the newest ones are taken */
   LG_CHUNK = 16384,              /* bytes read and written at a time */
   LG_STEP = 65536,               /* bytes copied in one step */
   LG_FILE_MOST = 4 * 1024 * 1024,        /* of a longer file the end is copied */

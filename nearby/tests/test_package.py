@@ -106,9 +106,9 @@ class Package(unittest.TestCase):
     def test_conf_is_what_was_asked(self):
         c = self.conf
         self.assertEqual((c["PackageID"], c["ApplicationName"], c["ViewProcess"], c["Category"], c["Version"], c["VersionName"]),
-                         ("0x000000A7", "Nearby", "nearby.exe", "3", "2", "0.2.1-beta"))
+                         ("0x000000A7", "Nearby", "nearby.exe", "3", "3", "0.3.0-beta"))
         self.assertEqual((c["MemoryKB"], c["AudioPriority"], c["IHU"], c["PartNumber"]), ("16384", "1", "3.2", "99000167AA"))
-        self.assertEqual(c["Summary"], "Beta. Ran in one car, where its distances were wrong; this version works them out anew and is not yet tried. Wikipedia articles about places around the car.")
+        self.assertEqual(c["Summary"], "Beta. Wikipedia articles about places around the car, on a dial and in a list. New screens in this version, not yet tried in a car.")
         self.assertTrue(c["Author"])
 
     def test_conf_mistakes_are_refused(self):
@@ -140,11 +140,11 @@ class Package(unittest.TestCase):
         v = manifest.as_dict(sections)
         want = {("Common", "FormatVersion"): "4", ("Common", "PackageID"): "0x000000A7", ("Common", "PartNumber"): '"99000167AA"',
                 ("Common", "ApplicationName"): '"Nearby"', ("Common", "LegacyName"): '"Nearby"', ("Common", "QtVersionRequirement"): "511",
-                ("Common", "ApplicationCategory"): "3", ("Common", "AudioOutputPriority"): "1", ("Common", "ApplicationVersion"): "2",
+                ("Common", "ApplicationCategory"): "3", ("Common", "AudioOutputPriority"): "1", ("Common", "ApplicationVersion"): "3",
                 ("Common", "UseApplicationMemory"): "16384", ("Common", "ViewProcessName"): '"nearby.exe"',
                 ("Common", "IconPath"): '"app_pane.png"', ("Common", "IconPathOTA"): '"icon.png"', ("Common", "IconPathMinimized"): '"mini.png"',
                 ("Framework", "AppStatus"): '"Debug"', ("Framework", "IhuGenerations"): '"ALL"', ("Framework", "AppIcon"): '"tile.png"',
-                ("Framework", "BuildVersion"): '"v0.2.1-beta"', ("ApplicationNamePORT_BR", "ApplicationName"): '"Nearby"',
+                ("Framework", "BuildVersion"): '"v0.3.0-beta"', ("ApplicationNamePORT_BR", "ApplicationName"): '"Nearby"',
                 ("TTSNameCHINESE_SIMPLIED", "ApplicationNameTTS"): '"Nearby"', ("TTSNameFLEMMISH", "ApplicationNameTTS"): '"Nearby"',
                 ("ApplicationNameCHINESE_SIMPLIFIED", "ApplicationName"): '"Nearby"', ("ApplicationNameFLEMISH", "ApplicationName"): '"Nearby"'}
         for where, value in want.items():
@@ -217,7 +217,7 @@ class Package(unittest.TestCase):
             with open(os.path.join(HERE, name), "rb") as f:
                 self.assertEqual(have[name], f.read())
         self.assertEqual(json.loads(have["store.json"]),
-                         {"version": "0.2.1-beta", "summary": self.conf["Summary"], "author": self.conf["Author"], "ihu": ["3.2"]})
+                         {"version": "0.3.0-beta", "summary": self.conf["Summary"], "author": self.conf["Author"], "ihu": ["3.2"]})
 
     def test_folder_needs_the_program(self):
         code, said = run("package.py", "folder", os.path.join(self.tmp, "no-such", "nearby.exe"), os.path.join(self.tmp, "never"))
@@ -386,7 +386,7 @@ class Package(unittest.TestCase):
         conf = os.path.join(self.tmp, name + ".conf")
         with open(os.path.join(HERE, "app.conf"), encoding="utf-8") as f:
             text = f.read()
-        text = text.replace("Version         = 2 ", "Version         = %d " % version).replace("0.2.1-beta", version_name)
+        text = text.replace("Version         = 3 ", "Version         = %d " % version).replace("0.3.0-beta", version_name)
         with open(conf, "w", encoding="utf-8") as f:
             f.write(text)
         folder = os.path.join(self.tmp, name)
@@ -406,8 +406,8 @@ class Package(unittest.TestCase):
         app = index["apps"][0]
         self.assertEqual(list(app), ["id", "name", "version", "versionCode", "summary", "author", "url", "size", "sha256", "ihu"])
         self.assertEqual((app["id"], app["name"], app["version"], app["versionCode"], app["ihu"]),
-                         ("0x000000A7", "Nearby", "0.2.1-beta", 2, ["3.2"]))
-        self.assertEqual(app["url"], "packages/0x000000A7-0.2.1-beta.zip")
+                         ("0x000000A7", "Nearby", "0.3.0-beta", 3, ["3.2"]))
+        self.assertEqual(app["url"], "packages/0x000000A7-0.3.0-beta.zip")
         with open(os.path.join(repo, app["url"]), "rb") as f:
             data = f.read()
         self.assertEqual((app["size"], app["sha256"]), (len(data), hashlib.sha256(data).hexdigest()))
@@ -427,7 +427,7 @@ class Package(unittest.TestCase):
         with open(index_path, "w") as f:
             json.dump(index, f)
 
-        newer = self.other_version("v2", 3, "0.2.2-beta")
+        newer = self.other_version("v2", 4, "0.3.1-beta")
         code, said = run("package.py", "repo", newer, repo)
         self.assertEqual(code, 0, said)
         self.assertIn("is now among the older versions", said)
@@ -436,8 +436,8 @@ class Package(unittest.TestCase):
         self.assertEqual([a["name"] for a in index["apps"]], ["Nearby", "Stopwatch"])
         self.assertEqual(index["apps"][1]["extra"], True)
         app2 = index["apps"][0]
-        self.assertEqual((app2["version"], app2["versionCode"], app2["url"]), ("0.2.2-beta", 3, "packages/0x000000A7-0.2.2-beta.zip"))
-        self.assertEqual(app2["versions"], [{"version": "0.2.1-beta", "versionCode": 2, "url": app["url"], "size": app["size"],
+        self.assertEqual((app2["version"], app2["versionCode"], app2["url"]), ("0.3.1-beta", 4, "packages/0x000000A7-0.3.1-beta.zip"))
+        self.assertEqual(app2["versions"], [{"version": "0.3.0-beta", "versionCode": 3, "url": app["url"], "size": app["size"],
                                              "sha256": app["sha256"], "ihu": ["3.2"]}])
         self.assertTrue(os.path.isfile(os.path.join(repo, app["url"])))        # the older package is still there
         self.assertTrue(os.path.isfile(os.path.join(repo, app2["url"])))

@@ -31,12 +31,12 @@ def main(argv):
         print(__doc__)
     try:
         from PySide6.QtCore import Qt, QTimer, QUrl
-        from PySide6.QtGui import QColor, QFont, QGuiApplication
+        from PySide6.QtGui import QColor, QFont, QFontDatabase, QGuiApplication
         from PySide6.QtQuick import QQuickView
     except ImportError:
         try:
             from PySide2.QtCore import Qt, QTimer, QUrl
-            from PySide2.QtGui import QColor, QFont, QGuiApplication
+            from PySide2.QtGui import QColor, QFont, QFontDatabase, QGuiApplication
             from PySide2.QtQuick import QQuickView
         except ImportError:
             raise SystemExit("the preview needs Qt for Python: pip install PySide6-Essentials (or PySide2)")
@@ -74,6 +74,10 @@ def main(argv):
 
     app = QGuiApplication(sys.argv[:1])
     app.setFont(QFont("Open Sans"))                     # the font the screens were laid out with; another one serves if it is missing
+    fonts = os.environ.get("SHOW_FONTS")               # a folder of typefaces, for whoever has the unit's own
+    for name in sorted(os.listdir(fonts)) if fonts else []:
+        if name.lower().endswith(".ttf"):
+            QFontDatabase.addApplicationFont(os.path.join(fonts, name))
     signal.signal(signal.SIGINT, signal.SIG_DFL)        # Ctrl+C in the terminal ends it
     window = Window()
     window.place(half)
@@ -81,6 +85,8 @@ def main(argv):
     beats = QTimer()
     beats.timeout.connect(host.beat)
     beats.start(500)
+    if os.environ.get("SHOW_AT"):                       # "40,60": where on the PC's screen the window stands
+        window.setPosition(*(int(v) for v in os.environ["SHOW_AT"].split(",")))
     window.show()
     return (app.exec if hasattr(app, "exec") else app.exec_)()
 

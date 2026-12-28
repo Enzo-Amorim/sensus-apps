@@ -38,16 +38,16 @@ The repository (`repo`)
     aaayd/SPAppstore-Repo and AYastrebov/sensus-apps. A repository is a folder on an HTTPS host:
 
         spappstore.json                  the index
-        packages/<id>-<version>.zip      one package for each version, here packages/0x000000A8-0.1.0-beta.zip
+        packages/<id>-<version>.zip      one package for each version, here packages/0x000000A8-0.2.0-beta.zip
 
         { "format": 1, "name": "<the repository's name>",          ("discoverable": false keeps it off Discover)
           "apps": [ { "id": "0x000000A8",            the manifest's PackageID
                       "name": "Logs to USB",           cut by Homebrew at 63 bytes
-                      "version": "0.1.0-beta",       the text people see, 23 bytes
-                      "versionCode": 1,              the manifest's ApplicationVersion; an update is offered only
+                      "version": "0.2.0-beta",       the text people see, 23 bytes
+                      "versionCode": 2,              the manifest's ApplicationVersion; an update is offered only
                                                      when this number is higher
                       "summary": "...", "author": "...",          199 and 47 bytes
-                      "url": "packages/0x000000A8-0.1.0-beta.zip",    relative to the index, or https://...
+                      "url": "packages/0x000000A8-0.2.0-beta.zip",    relative to the index, or https://...
                       "size": 123456, "sha256": "<64 hex digits>",    of the package, exactly
                       "ihu": ["3.2"],                left out: every unit
                       "versions": [ { "version", "versionCode", "url", "size", "sha256", "ihu" } ] } ] }

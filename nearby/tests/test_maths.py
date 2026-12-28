@@ -179,6 +179,20 @@ def main():
     north = e.many("W.bearing", [[10, 20, 10.01, 20], [10, 20, 10, 20.01], [10, 20, 9.99, 20], [10, 20, 10, 19.99]])
     check("north, east, south, west come out as 0, 90, 180, 270", all(apart(a, b) < 0.01 for a, b in zip(north, (0, 90, 180, 270))), north)
 
+    # ---- the dial: a place at its direction, on a root scale, and the distances at the rings where no place is
+    rows = [[rng.uniform(0, 12000), rng.uniform(0, 360), 10000, 150] for _ in range(2000)]
+    got = json.loads(e.one("JSON.stringify(%s.map(function (r) { return W.spot.apply(null, r) }))" % json.dumps(rows)))
+    check("a place stands on the dial at its true direction, on a root scale, and never outside it",
+          all(abs(g["x"] - min(1, math.sqrt(d / m)) * s * math.sin(math.radians(a))) < 1e-4 and abs(g["y"] + min(1, math.sqrt(d / m)) * s * math.cos(math.radians(a))) < 1e-4
+              for (d, a, m, s), g in zip(rows, got)))
+    check("a place with no distance stands on the car", e.one("JSON.stringify(W.spot(0 / 0, 90, 10000, 150))") == '{"r":0,"x":0,"y":0}', e.one("JSON.stringify(W.spot(0 / 0, 90, 10000, 150))"))
+    few = [dict(dist=5000, bearing=135), dict(dist=1000, bearing=121), dict(dist=9900, bearing=149)]
+    at = e.one("W.clear(%s, 10000, 150, [0.1, 0.5, 1])" % json.dumps(few))
+    check("the distances at the rings keep clear of the places", at == 60 and e.one("W.clear([], 10000, 150, [0.1, 0.5, 1])") == 135, at)
+    full = [dict(dist=d, bearing=b) for d in (1000, 5000, 10000) for b in range(0, 360, 10)]
+    check("and stand somewhere on a dial full of places", 0 < e.one("W.clear(%s, 10000, 150, [0.1, 0.5, 1])" % json.dumps(full)) < 360)
+    check("every direction has its name, up to the last degree", e.one("[0, 22, 23, 90, 180, 270, 337, 338, 359.99].map(function (d) { return W.cardinal(d, 'en') }).join()") == "N,N,NE,E,S,W,NW,N,N")
+
     # ---- the 19 places Wikipedia gave around Niterói, from the middle of the town
     with open(os.path.join(HERE, "tests", "sample", "niteroi-19.json"), encoding="utf-8") as f:
         answer = json.load(f)

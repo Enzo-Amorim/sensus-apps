@@ -13,37 +13,31 @@ import cairocffi as cairo
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
-def app_icon(size, plate):
-    """a sheet with lines of text and an arrow that goes out of it to the right, the app's mark; with a rounded plate
-    for the list of apps"""
+def app_icon(size):
+    """a sheet with lines of text and a stick beside it, the app's mark, in thin lines"""
     surface = cairo.ImageSurface(cairo.FORMAT_ARGB32, size, size)
     c = cairo.Context(surface)
-    c.scale(size / 96.0, size / 96.0)
-    if plate:
-        r = 20
-        c.new_sub_path()
-        for cx, cy, a in ((96 - r, r, -90), (96 - r, 96 - r, 0), (r, 96 - r, 90), (r, r, 180)):
-            c.arc(cx, cy, r, math.radians(a), math.radians(a + 90))
-        c.close_path()
-        c.set_source_rgba(0.16, 0.46, 0.36, 1); c.fill()
+    c.scale(size / 84.0, size / 84.0)
     c.set_source_rgba(1, 1, 1, 1)
+    c.set_line_width(2)
     c.set_line_cap(cairo.LINE_CAP_ROUND); c.set_line_join(cairo.LINE_JOIN_ROUND)
-    c.set_line_width(6)
-    c.move_to(52, 18); c.line_to(20, 18); c.line_to(20, 78); c.line_to(52, 78); c.stroke()       # the sheet, open to the right
-    c.set_line_width(5)
-    for y, x2 in ((32, 44), (44, 38), (56, 44)):
-        c.move_to(30, y); c.line_to(x2, y); c.stroke()
-    c.set_line_width(7)
-    c.move_to(48, 66); c.line_to(80, 66); c.stroke()                                             # the arrow
-    c.move_to(68, 54); c.line_to(80, 66); c.line_to(68, 78); c.stroke()
+    c.move_to(20, 20); c.line_to(40, 20); c.line_to(48, 28); c.line_to(48, 38)                  # the sheet
+    c.move_to(20, 20); c.line_to(20, 64); c.line_to(34, 64)
+    c.move_to(40, 20); c.line_to(40, 28); c.line_to(48, 28)                                     # its folded corner
+    for y, w in ((34, 12), (42, 9), (50, 6)):                                                   # lines of text
+        c.move_to(26, y); c.line_to(26 + w, y)
+    c.rectangle(42, 47, 16, 14)                                                                 # the stick
+    c.move_to(58, 50); c.line_to(65, 50); c.line_to(65, 58); c.line_to(58, 58)
+    c.move_to(48, 54); c.line_to(52, 54)
+    c.stroke()
     return surface
 
 
 def main():
     assets = os.path.join(HERE, "assets")
     os.makedirs(assets, exist_ok=True)
-    for name, size, plate in (("app_pane", 84, True), ("icon", 84, True), ("mini", 80, True), ("tile_icon", 176, False)):
-        app_icon(size, plate).write_to_png(os.path.join(assets, name + ".png"))
+    for name, size in (("app_pane", 84), ("icon", 84), ("mini", 80), ("tile_icon", 176)):
+        app_icon(size).write_to_png(os.path.join(assets, name + ".png"))
     print("drew 4 app pictures")
 
 

@@ -11,7 +11,7 @@ HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SHOTS = os.path.join(HERE, "build", "shots")
 SCALE, PAD, CAP, COLS = 0.5, 18, 26, 4
 FULL = ["1-list", "2-copying", "3-saved", "8-stick-full", "11-one-unread", "7-no-logs"]
-TILES = ["4-tile-saved", "9-tile-stick-full"]
+TILES = ["12-tile-rest", "9-tile-stick-full"]
 
 
 def main():

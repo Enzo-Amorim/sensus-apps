@@ -19,7 +19,7 @@ def canvas(size=S):
     c = cairo.Context(surface)
     c.scale(size / 96.0, size / 96.0)
     c.set_source_rgba(1, 1, 1, 1)
-    c.set_line_width(8)
+    c.set_line_width(4.5)
     c.set_line_cap(cairo.LINE_CAP_ROUND)
     c.set_line_join(cairo.LINE_JOIN_ROUND)
     return surface, c
@@ -33,21 +33,26 @@ def next_(c):
     c.move_to(38, 22); c.line_to(64, 48); c.line_to(38, 74); c.stroke()
 
 
+def on_44(c, path):
+    """draws a path given on a 44 x 44 canvas; the line keeps the width it has on the 96 canvas"""
+    c.save(); c.scale(96 / 44.0, 96 / 44.0); path(); c.restore()
+    c.stroke()
+
+
 def refresh(c):
-    a0, a1 = math.radians(30), math.radians(325)            # an open ring with an arrowhead where it ends
-    c.arc(48, 48, 28, a0, a1); c.stroke()
-    px, py = 48 + 28 * math.cos(a1), 48 + 28 * math.sin(a1)
-    tx, ty, nx, ny = -math.sin(a1), math.cos(a1), math.cos(a1), math.sin(a1)
-    c.move_to(px + 16 * tx, py + 16 * ty)
-    c.line_to(px - 2 * tx + 14 * nx, py - 2 * ty + 14 * ny)
-    c.line_to(px - 2 * tx - 14 * nx, py - 2 * ty - 14 * ny)
-    c.close_path(); c.fill()
+    def path():                                             # an open ring with a corner where it ends
+        c.arc(22, 22, 13, 0, 2 * math.pi - math.atan2(9.4, 9))
+        c.move_to(35, 8); c.line_to(35, 15); c.line_to(28, 15)
+    on_44(c, path)
 
 
 def tune(c):
-    for y, x in ((26, 60), (48, 34), (70, 56)):
-        c.move_to(14, y); c.line_to(82, y); c.stroke()
-        c.arc(x, y, 9, 0, 2 * math.pi); c.fill()
+    def path():                                             # two sliders
+        for x1, x2, y in ((6, 24, 14), (32, 38, 14), (6, 12, 30), (20, 38, 30)):
+            c.move_to(x1, y); c.line_to(x2, y)
+        for x, y in ((28, 14), (16, 30)):
+            c.new_sub_path(); c.arc(x, y, 4, 0, 2 * math.pi)
+    on_44(c, path)
 
 
 def full(c):
@@ -63,38 +68,42 @@ def north(c):
 def warn(c):
     c.move_to(48, 12); c.line_to(86, 80); c.line_to(10, 80); c.close_path(); c.stroke()
     c.move_to(48, 38); c.line_to(48, 56); c.stroke()
-    c.arc(48, 68, 4.5, 0, 2 * math.pi); c.fill()
+    c.arc(48, 68, 3, 0, 2 * math.pi); c.fill()
 
 
-def pin(c, hole=True):
-    c.arc(48, 38, 26, math.radians(150), math.radians(30))
-    c.line_to(48, 90); c.close_path()
-    if hole:
-        c.new_sub_path(); c.arc_negative(48, 38, 10, 2 * math.pi, 0)
-        c.set_fill_rule(cairo.FILL_RULE_EVEN_ODD)
-    c.fill()
+def mark(c):
+    """the outline of the mark's pin, on the mark's 84 x 84 canvas"""
+    c.move_to(42, 58)
+    c.curve_to(33, 47, 29, 41, 29, 35)
+    c.arc(42, 35, 13, math.pi, 2 * math.pi)
+    c.curve_to(55, 41, 51, 47, 42, 58)
+    c.close_path(); c.stroke()
+
+
+def pin(c):
+    k = 76 / 36.0                                           # the mark's pin, 36 tall there, with its round eye
+    c.save(); c.translate(48 - 42 * k, 48 - 40 * k); c.scale(k, k)
+    c.set_line_width(4.5 / k)
+    mark(c)
+    c.new_sub_path(); c.arc(42, 35, 4.5, 0, 2 * math.pi); c.stroke()
+    c.restore()
 
 
 ICONS = {"back": back, "next": next_, "refresh": refresh, "tune": tune, "full": full, "north": north, "warn": warn, "pin": pin}
 
 
-def app_icon(size, plate):
-    """a pin over three lines of text, the app's mark; with a rounded plate for the list of apps"""
+def app_icon(size):
+    """a pin that stands in a ring on the ground, the app's mark, in thin lines"""
     surface = cairo.ImageSurface(cairo.FORMAT_ARGB32, size, size)
     c = cairo.Context(surface)
-    c.scale(size / 96.0, size / 96.0)
-    if plate:
-        r = 20
-        c.new_sub_path()
-        for cx, cy, a in ((96 - r, r, -90), (96 - r, 96 - r, 0), (r, 96 - r, 90), (r, r, 180)):
-            c.arc(cx, cy, r, math.radians(a), math.radians(a + 90))
-        c.close_path()
-        c.set_source_rgba(0.12, 0.42, 0.78, 1); c.fill()
+    c.scale(size / 84.0, size / 84.0)
     c.set_source_rgba(1, 1, 1, 1)
-    c.save(); c.translate(15, 11); c.scale(0.5, 0.5); pin(c); c.restore()
-    c.set_line_width(5); c.set_line_cap(cairo.LINE_CAP_ROUND)
-    for y, x2 in ((66, 78), (77, 70), (88, 56)):
-        c.move_to(18, y - 4); c.line_to(x2, y - 4); c.stroke()
+    c.set_line_width(2)
+    c.set_line_cap(cairo.LINE_CAP_ROUND); c.set_line_join(cairo.LINE_JOIN_ROUND)
+    mark(c)
+    c.new_sub_path(); c.arc(42, 35, 4.5, 0, 2 * math.pi); c.stroke()
+    c.move_to(29, 52); c.curve_to(23, 53.6, 19, 56.2, 19, 59); c.curve_to(19, 64, 29, 67.5, 42, 67.5)   # the ground
+    c.curve_to(55, 67.5, 65, 64, 65, 59); c.curve_to(65, 56.2, 61, 53.6, 55, 52); c.stroke()
     return surface
 
 
@@ -107,8 +116,8 @@ def main():
         surface.write_to_png(os.path.join(out, name + ".png"))
     assets = os.path.join(HERE, "assets")
     os.makedirs(assets, exist_ok=True)
-    for name, size, plate in (("app_pane", 84, True), ("icon", 84, True), ("mini", 80, True), ("tile_icon", 176, False)):
-        app_icon(size, plate).write_to_png(os.path.join(assets, name + ".png"))
+    for name, size in (("app_pane", 84), ("icon", 84), ("mini", 80), ("tile_icon", 176)):
+        app_icon(size).write_to_png(os.path.join(assets, name + ".png"))
     print("drew %d icons and 4 app pictures" % len(ICONS))
 
 

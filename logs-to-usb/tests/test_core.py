@@ -49,6 +49,37 @@ def index(u, stick="\\UH10", n="0001"): return u.data(stick + "\\SensusLogs\\" +
 def unit_side(u): return {p: u.nodes[p] for p in u.nodes if not p.startswith("\\uh")}
 
 
+def records():
+    """the unit's own records of a restart"""
+    RING = "\\HDD6\\ScreenShots_log\\"
+    u = unit().folder("\\UH10")
+    slots = ["250_20261227231455_R", "003_20261228010203_R", "251_20261227231500_r", "120_20260601120000_R", "002_20261227231501_DTC930086", "009_20110101000151_R", "001_20261226080000_R",
+             "004_20261229000000_H", "05_20261229000000_R", "006_2026122900000_R", "007_20261229000000_R2", "0x8_20261229000000_R"]
+    for f in slots:
+        for name, data in (("HL.TXT", b"DiPO.exe"), ("Exception.log", b"E001"), ("ERROR.LOG", b"error"), ("SER_MSG.LOG", b"messages"), ("IHUInfo.txt", b"numbers of the unit"),
+                           ("040.bmp", b"BM"), ("FILEMGR.LOG", b"names of files"), ("HL.TXT.log", b"no record"), ("MYHL.TXT", b"no record")):
+            u.file(RING + f + "\\" + name, data)
+    before = dict(unit_side(u))
+    app, st = saved(u)
+    got = sorted(g["n"] for g in app.state()["groups"])
+    check("the newest four records of a restart are taken, by their date and not by their number",
+          got == ["Restart-20261226-080000", "Restart-20261227-231455", "Restart-20261227-231500", "Restart-20261228-010203"], got)
+    kept = sorted(p.lower().split("sensuslogs\\0001\\")[1] for p in u.nodes if "sensuslogs\\0001\\restart-20261227-231455\\" in p.lower())
+    check("of a record only the four files that say what failed", kept == ["restart-20261227-231455\\" + n for n in ("error.log", "exception.log", "hl.txt", "ser_msg.log")], kept)
+    check("with their contents", u.data("\\UH10\\SensusLogs\\0001\\Restart-20261227-231455\\HL.TXT") == b"DiPO.exe" and st["files"] == 16, st)
+    check("the index names the unit's own folder", "\\HDD6\\ScreenShots_log\\250_20261227231455_R  ->  Restart-20261227-231455" in index(u), index(u)[:600])
+    check("nothing else there is opened", all(p.lower().rsplit("\\", 1)[1] in ("hl.txt", "exception.log", "error.log", "ser_msg.log") for p in u.read_opened if "screenshots_log" in p.lower()), u.read_opened)
+    check("and the unit is as it was", unit_side(u) == before)
+    u = unit().folder("\\UH10").file(RING + "250_20261227231455_R\\040.bmp", b"BM").file(RING + "readme.log", b"loose")
+    app = looked(u)
+    check("a record without those files is no folder with logs", app.state()["folders"] == 0 and app.state()["files"] == 0, app.state())
+    u = unit().folder("\\UH10")
+    for i in range(256): u.file(RING + "%03d_202612%02d%02d%02d%02d_R\\HL.TXT" % ((i + 77) % 256, 1 + i // 24, i % 24, i % 60, i % 60), b"%d" % i)
+    app = looked(u)
+    got = sorted(g["n"] for g in app.state()["groups"])
+    check("a full ring of 256 gives its newest four", got == ["Restart-20261211-%02d%02d%02d" % (i % 24, i % 60, i % 60) for i in (252, 253, 254, 255)], got)
+
+
 def main():
     # ---- the look
     u = sample(unit())
@@ -60,12 +91,12 @@ def main():
     check("a look makes nothing and opens no file", not u.made and not u.read_opened, (u.made, u.read_opened))
     check("a look sees the stick", st["stick"] == 1 and st["phase"] == 0 and st["kind"] == 0 and st["said"] == "", st)
     check("it only lists what it is meant to list", set(f.rsplit("\\", 1)[0].lower() for f in u.finds) <=
-          {"", "\\hdd3\\homebrew\\logs", "\\hdd3\\qt", "\\temp", "\\hdd3\\qt\\0x000000b9\\data", "\\hdd3\\qt\\0x000000c1\\data", "\\hdd3\\qt\\0x000000b9\\data\\out"} |
+          {"", "\\hdd3\\homebrew\\logs", "\\hdd3\\qt", "\\temp", "\\hdd6\\screenshots_log", "\\hdd3\\qt\\0x000000b9\\data", "\\hdd3\\qt\\0x000000c1\\data", "\\hdd3\\qt\\0x000000b9\\data\\out"} |
           {LOGS.lower() + a for a in ("homebrew", "weather", "ihuemmcd", "logstousb")}, sorted(set(u.finds)))
 
     # ---- the save
     st = app.save()
-    check("a save says what it saved and where", st["said"] == "13 files, 666 KB saved to SensusLogs\\0001. You can take the stick out." and st["kind"] == 1 and st["phase"] == 0, st)
+    check("a save says what it saved and where", st["said"] == "13 files, 666 KB saved to SensusLogs\\0001. You can take the stick out." and st["kind"] == 1 and st["saved"] == 1 and st["phase"] == 0, st)
     copies = {LOGS + "Homebrew\\view.log": "Homebrew\\view.log", LOGS + "Weather\\view.1.log": "Weather\\view.1.log",
               "\\HDD3\\Qt\\0x000000B9\\data\\out\\view-0003.log": "Qt-0x000000B9-data-out\\view-0003.log",
               "\\HDD3\\Qt\\0x000000C1\\data\\store.log": "Qt-0x000000C1-data\\store.log", "\\Temp\\SPAppstore.log": "Temp\\SPAppstore.log"}
@@ -73,7 +104,7 @@ def main():
     files = [p for p in u.below("\\UH10") if not u.is_dir(p)]
     check("thirteen copies and the index, nothing else", len(files) == 14 and all(p.startswith("\\UH10\\SensusLogs\\0001\\") for p in files), files)
     text = index(u)
-    check("the index names the app, the place and the unit's time", text.startswith("Logs to USB 0.1.0-beta\r\nsaved to SensusLogs\\0001 on \\UH10, 2026-12-28 01:50:07 UTC by the unit's clock\r\n"), text[:200])
+    check("the index names the app, the place and the unit's time", text.startswith("Logs to USB 0.2.0-beta\r\nsaved to SensusLogs\\0001 on \\UH10, 2026-12-28 01:50:07 UTC by the unit's clock\r\n"), text[:200])
     check("the index says where each folder came from", "\r\n\\HDD3\\Qt\\0x000000B9\\data\\out  ->  Qt-0x000000B9-data-out\r\n    view-0001.log    10800 bytes\r\n" in text, text)
     check("and ends with the sums", text.endswith("\r\n13 files, 682188 bytes. 0 could not be read, 0 are cut, 0 were left out.\r\n"), text[-200:])
     check("every line of the index ends as Windows ends lines", "\n" not in text.replace("\r\n", ""), "")
@@ -148,8 +179,13 @@ def main():
     u.open_error[LOGS + "Weather\\view.log"] = 32
     app, st = saved(u)
     check("a file in use is left out and the rest is saved", st["said"] == "12 files, 658 KB saved to SensusLogs\\0001. 1 could not be read. index.txt there says which. You can take the stick out." and st["kind"] == 2, st["said"])
+    check("which is a save all the same", st["saved"] == 1, st)
     check("the index says which and why", "    view.log    NOT READ: error 32\r\n    view.1.log    9112 bytes\r\n" in index(u) and "1 could not be read" in index(u), index(u))
     check("and nothing was made for it", not u.has("\\UH10\\SensusLogs\\0001\\Weather\\view.log"))
+    u = unit().folder("\\UH10").file(LOGS + "Weather\\view.log", b"held")
+    u.open_error[LOGS + "Weather\\view.log"] = 32
+    app, st = saved(u)
+    check("a save that could read nothing is not called one", st["said"].startswith("0 files, 0 bytes saved") and st["kind"] == 2 and st["saved"] == 0, st)
     u = sample(unit())
     u.read_error[LOGS + "IHUeMMCD\\view.log"] = (200000, 23)
     app, st = saved(u)
@@ -160,7 +196,7 @@ def main():
     u = sample(unit())
     u.write_room = 300000
     app, st = saved(u)
-    check("a full stick is called full, with what is on it", st["said"] == "The stick is full: 5 of 13 files are in SensusLogs\\0001." and st["kind"] == 2 and st["phase"] == 0, st["said"])
+    check("a full stick is called full, with what is on it", st["said"] == "The stick is full: 5 of 13 files are in SensusLogs\\0001." and st["kind"] == 2 and st["saved"] == 0 and st["phase"] == 0, st["said"])
     check("nothing is left open then", not u.handles, u.handles)
     check("what was copied whole is whole", u.data("\\UH10\\SensusLogs\\0001\\Homebrew\\view.log") == u.data(LOGS + "Homebrew\\view.log"))
     u = sample(unit())
@@ -178,6 +214,10 @@ def main():
     u.write_error = 0
     st = app.save()
     check("and the next save works again, in a new folder", "13 files" in st["said"] and "SensusLogs\\0002" in st["said"], st["said"])
+    was = st["saved"]
+    u.write_error = 21
+    st = app.save()
+    check("a save that fails after one that went well is not called saved", was == 1 and st["saved"] == 0 and st["kind"] == 2, (was, st))
     u = sample(unit())
     u.flush_error = 1117
     app, st = saved(u)
@@ -275,6 +315,7 @@ def main():
     done = [s["done"] for s in states if s["phase"] == 2]
     check("the count of copied files only grows, up to all of them", done == sorted(done) and max(done) == 13 and all(s["of"] == 13 for s in states if s["phase"] == 2), done[-5:])
     check("the screen is told that a save is under way until it is over", all(s["saving"] == 1 for s in states[:-1] if s["phase"] == 2) and states[-1]["saving"] == 0, [s["saving"] for s in states][-3:])
+    check("a new save is not called saved before it is over", app.state()["saved"] == 1 and all(s["saved"] == 0 for s in states if s["saving"]), [s["saved"] for s in states][-5:])
     check("two taps are one save", u.has("\\UH10\\SensusLogs\\0001") and not u.has("\\UH10\\SensusLogs\\0002"), u.below("\\UH10\\SensusLogs")[:2])
     check("after a save the list is looked for anew", phases[-1] == 0 and 1 in phases[phases.index(2):], phases[-6:])
     u = sample(unit())
@@ -299,10 +340,13 @@ def main():
     app, st = saved(u)
     check("a unit without a clock gets an index without a date", index(u).split("\r\n")[1] == "saved to SensusLogs\\0001 on \\UH10", index(u).split("\r\n")[1])
 
+    records()
+
     # ---- what must never happen, over every unit of this run
     made = [p for u in EVER for _, p in u.made]
     check("nothing was ever made outside \\UH<n>\\SensusLogs", made and all(re.match(r"\\UH\d+\\SensusLogs(\\\d{4}(\\[^\\]+){0,2})?$", p, re.I) for p in made), [p for p in made if not re.match(r"\\UH\d+\\SensusLogs", p, re.I)][:3])
-    check("nothing but .log files was ever opened", all(p.lower().endswith(".log") for u in EVER for p in u.read_opened))
+    check("nothing but .log files and the unit's HL.TXT was ever opened", all(p.lower().endswith(".log") or (p.lower().startswith("\\hdd6\\screenshots_log\\") and p.lower().endswith("\\hl.txt"))
+                                                                              for u in EVER for p in u.read_opened))
     check("every handle of every unit is closed", not any(u.handles for u in EVER), [u.handles for u in EVER if u.handles][:1])
     check("no unit saw a call it should not see", not any(u.broken for u in EVER), [u.broken for u in EVER if u.broken][:1])
 

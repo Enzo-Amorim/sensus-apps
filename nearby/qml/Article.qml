@@ -2,6 +2,7 @@
 // Article.qml - an article, over the list: the way back, the name of the place, how far it is from the car, and
 // Wikipedia's summary to scroll through.
 import QtQuick 2.0
+import "Look.js" as Look
 
 Item {
     id: article
@@ -12,13 +13,13 @@ Item {
     property string what: given && typeof a.desc === "string" ? a.desc : ""
 
     // nothing of the list shows through, and no touch reaches it
-    Rectangle { anchors.fill: parent; color: "#10151b" }
+    Rectangle { anchors.fill: parent; color: Look.GROUND }
     MouseArea { anchors.fill: parent }
 
     Tap {
         id: back
         objectName: "back"
-        x: 4; y: 8
+        x: 12; y: 14
         look: "bare"
         picture: "back"
         onClicked: app.page = ""
@@ -27,30 +28,44 @@ Item {
     Column {
         id: head
         anchors.left: back.right; anchors.leftMargin: 4
-        anchors.right: parent.right; anchors.rightMargin: 24
-        y: 22
-        spacing: 4
+        anchors.right: parent.right; anchors.rightMargin: 40
+        y: 24
+        spacing: 10
         Words {
             width: parent.width
             level: "title"
+            font.pixelSize: app.tile ? 34 : 42
             wraps: true
             maximumLineCount: app.tile ? 1 : 2
             text: article.given ? article.a.title : ""
         }
-        Words {
+        Row {
             width: parent.width
-            level: "fine"
-            color: "#7fc0ff"
-            text: !article.given ? ""
-                : app.tr("from", app.far(article.a.dist), app.point(article.a.bearing)) + (article.what !== "" ? " · " + article.what : "")
+            spacing: 12
+            Glyph {
+                id: sign
+                anchors.verticalCenter: parent.verticalCenter
+                picture: "north"
+                side: 22
+                rotation: article.given ? article.a.bearing : 0
+            }
+            Words {
+                anchors.verticalCenter: parent.verticalCenter
+                width: parent.width - sign.width - parent.spacing
+                level: "fine"
+                font.pixelSize: 24
+                text: !article.given ? ""
+                    : app.tr("from", app.far(article.a.dist), app.point(article.a.bearing)) + (article.what !== "" ? " · " + article.what : "")
+            }
         }
     }
 
     Rectangle {
         id: rule
-        y: Math.max(back.y + back.height, head.y + head.height + 14)
-        width: parent.width; height: 1
-        color: "#26ffffff"
+        x: 40
+        y: Math.max(back.y + back.height, head.y + head.height + 20)
+        width: parent.width - 80; height: 1
+        color: Look.LINE
     }
 
     Flickable {
@@ -61,26 +76,27 @@ Item {
         flickableDirection: Flickable.VerticalFlick
         boundsBehavior: Flickable.StopAtBounds
         contentWidth: width
-        contentHeight: page.y + page.height + 28
+        contentHeight: page.y + page.height + 32
 
         Column {
             id: page
-            x: 28; y: 24
-            width: parent.width - 56
+            x: 92; y: 28
+            width: parent.width - 92 - 44
             spacing: 28
             Words {
                 visible: article.body !== ""
                 width: parent.width
                 wraps: true
-                font.pixelSize: 27
-                lineHeight: 1.35
+                font.pixelSize: 30
+                lineHeight: 1.28
                 text: article.body
             }
             Words {
                 visible: article.body === ""
                 width: parent.width
                 wraps: true
-                color: "#aab6c2"
+                font.pixelSize: 30
+                color: Look.GREY
                 text: app.tr("noText")
             }
             Words {

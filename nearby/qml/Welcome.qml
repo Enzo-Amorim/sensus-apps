@@ -8,44 +8,53 @@ import "Wiki.js" as Wiki
 Item {
     id: welcome
 
-    // ---- full screen
-    Column {
-        visible: !app.tile
-        x: 36; y: 48
-        width: parent.width - 72
-        spacing: 22
+    Dial {
+        id: rings
+        x: app.tile ? 440 : Math.round((parent.width - width) / 2)
+        y: app.tile ? 74 : 66
+        size: app.tile ? 128 : 132
+        bare: true
+    }
 
-        Words {
-            width: parent.width
-            level: "title"
-            text: app.tr("name")
+    // ---- full screen
+    Item {
+        visible: !app.tile
+        anchors.fill: parent
+
+        Column {
+            x: 40; y: 362
+            width: parent.width - 80
+            spacing: 14
+            Words {
+                width: parent.width
+                level: "title"
+                wraps: true
+                maximumLineCount: 2
+                text: app.tr("welcome")
+            }
+            Words {
+                width: parent.width
+                level: "fine"
+                wraps: true
+                lineHeight: 1.15
+                text: app.tr("welcomeAsk")
+            }
+            Words {
+                width: parent.width
+                level: "fine"
+                wraps: true
+                text: app.tr("parked")
+            }
         }
-        Words {
-            width: parent.width
-            wraps: true
-            text: app.tr("welcome")
-        }
-        Words {
-            width: parent.width
-            level: "fine"
-            wraps: true
-            lineHeight: 1.2
-            text: app.tr("welcomeAsk")
-        }
-        Words {
-            width: parent.width
-            level: "fine"
-            wraps: true
-            color: "#ffd9a8"
-            text: app.tr("parked")
-        }
-        Item { width: 1; height: 2 }       // a little more air above the buttons
         Row {
-            spacing: 12
+            x: 40
+            anchors.bottom: go.top; anchors.bottomMargin: 14
+            spacing: 40
             Repeater {
                 model: Wiki.LANGS.length
                 Tap {
                     objectName: "lang:" + Wiki.LANGS[index].code
+                    look: "choice"
                     text: Wiki.LANGS[index].name
                     picked: app.lang === Wiki.LANGS[index].code
                     onClicked: app.command(2, index)
@@ -53,7 +62,11 @@ Item {
             }
         }
         Tap {
+            id: go
             objectName: "online"
+            x: 40
+            anchors.bottom: parent.bottom; anchors.bottomMargin: 28
+            width: parent.width - 80
             look: "main"
             text: app.tr("goOnline")
             onClicked: app.command(1, 1)
@@ -65,18 +78,18 @@ Item {
         visible: app.tile
         anchors.fill: parent
         Words {
-            anchors.left: parent.left; anchors.leftMargin: 36
-            anchors.right: wider.left; anchors.rightMargin: 28
-            anchors.verticalCenter: parent.verticalCenter
+            x: 40; y: 48
+            width: 350
+            font.pixelSize: 30
             wraps: true
-            maximumLineCount: 4
+            maximumLineCount: 5
             text: app.tr("welcome")
         }
         Tap {
-            id: wider
             objectName: "full"
-            anchors.right: parent.right; anchors.rightMargin: 36
-            anchors.verticalCenter: parent.verticalCenter
+            x: 40
+            anchors.bottom: parent.bottom; anchors.bottomMargin: 28
+            width: 350
             look: "main"
             text: app.tr("full")
             onClicked: app.fullScreenAsked()

@@ -74,7 +74,8 @@ def main():
     check("the nearest is the ferry station, 250 to 300 m away", items[0]["title"] == "Estação Arariboia" and 230 < items[0]["dist"] < 300, (items[0]["title"], items[0]["dist"]))
     mac = [i for i in items if i["title"].startswith("Museu de Arte")][0]
     check("the museum is 1.3 km to the south", 1250 < mac["dist"] < 1400 and 170 < mac["bearing"] < 195, (mac["dist"], mac["bearing"]))
-    check("distances with a comma in Portuguese", any(re.search(r"^\d,\d km$", t) for t in sc.texts()), [t for t in sc.texts() if "km" in t][:6])
+    check("distances with a comma in Portuguese", any(re.search(r"^\d,\d$", t) for t in sc.texts()) and "km" in sc.texts(), sc.texts()[:20])
+    check("the dial shows every place of the list, and names its rings", sc.count("spot") == 16 and sc.says("5 km") and sc.says("10 km"), sc.count("spot"))
     check("the summary line counts them", sc.says("16 lugares em um raio de 10 km"), sc.texts()[:4])
     sc.picture("2-list")
     check("no text outside the app's area", not sc.cut_off(), sc.cut_off())
@@ -95,8 +96,8 @@ def main():
 
     # ---- the place on the home screen
     sc.place(True)
-    rows = [t for t in sc.texts() if " m" in t or " km" in t]
-    check("the home screen shows the three nearest", sc.count("place") == 3, rows)
+    check("the home screen shows the nearest, how many more there are, and all of them on the dial",
+          sc.says("Estação Arariboia") and sc.says("e mais 15 em até 10 km") and sc.count("spot") == 16 and sc.count("place") == 0, sc.texts())
     sc.picture("4-half")
     check("no text outside the app's area on the home screen", not sc.cut_off(), sc.cut_off())
     sc.place(False)
@@ -107,6 +108,7 @@ def main():
     debug(drive=60)
     check("the app sees that the car moves", sc.until(lambda: app.property("moving"), 8))
     check("the open article closes when the car moves", app.property("page") == "")
+    check("while the car drives the screen says when articles open", sc.says("Os artigos abrem com o carro parado"), sc.texts())
     sc.tap_text("Estação Arariboia")
     check("a tap on a place while driving opens nothing", app.property("page") == "" and sc.says("Pare o carro para ler"), sc.texts()[-3:])
     sc.picture("5-driving")
@@ -140,7 +142,7 @@ def main():
     sc.tap("radius:10000")
     sc.tap("back")
     check("English articles and English words", sc.until(lambda: sc.says("Arariboia Station") and sc.says("places within 10 km"), 14), sc.texts()[:6])
-    check("distances with a point in English", any(re.search(r"^\d\.\d km$", t) for t in sc.texts()), [t for t in sc.texts() if "km" in t][:6])
+    check("distances with a point in English", any(re.search(r"^\d\.\d$", t) for t in sc.texts()), sc.texts()[:20])
     sc.picture("7-english")
 
     # ---- no connection: the list stays and the reason is shown

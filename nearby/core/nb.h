@@ -11,7 +11,7 @@ typedef unsigned short u16;
 typedef unsigned int u32;
 typedef int i32;
 
-#define NB_VERSION "0.2.1-beta"
+#define NB_VERSION "0.3.0-beta"
 #define NB_LIMIT 20                        /* places asked for: as many as come with a summary in one request */
 #define NB_ANSWER_MOST (400u * 1024u)      /* the longest answer of Wikipedia that is taken, with its head */
 

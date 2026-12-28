@@ -23,7 +23,7 @@ run() {
   else echo "MISSED: $3"; missed=$((missed + 1)); fi
 }
 run core/logs.c 's/  if (name\[n - 1\] == . . || name\[n - 1\] == .\..) return 0;//' "names that end in a blank or a dot are taken"
-run core/logs.c 's/    if (l.f.folder || !lg_wends(l.f.name, ".log")) continue;/    if (l.f.folder) continue;/' "a save copies every file, not only logs"
+run core/logs.c 's/    if (!is_log(g, \&l.f)) continue;/    if (l.f.folder) continue;/' "a save copies every file, not only logs"
 run core/logs.c 's/  if (highest < 9999) return highest + 1;/  return highest + 1;/' "after 9999 comes 10000"
 run core/logs.c 's/      if (error == 183 || error == 80 || env->is_folder(s.dest)) {/      if (0) {/' "a number that is taken meanwhile ends the save"
 run core/logs.c 's/  if (high || size > LG_FILE_MOST) { /  if (0) { /' "a file over 4 MB is copied from its beginning"
@@ -40,5 +40,11 @@ run core/logs.c 's/      if (g->deep \&\& usable(l.f.name, LG_PART)) {/      if 
 run core/logs.c 's/  if (!env->flush(s.out, \&error)) { stopped(error ? error : 1); return; }/  env->flush(s.out, \&error);/' "a copy that the stick did not keep counts as saved"
 run core/logs.c 's/  if (!s.in) { s.unread++; note(name, "NOT READ: error ", error ? error : 1, ""); return; }/  if (!s.in) { return; }/' "a file that cannot be read is passed over in silence"
 run core/logs.c 's/  if (!n) { say(LG_SAID_PROBLEM, "No USB stick was found. Put one in and tap Save to USB again."); return; }/  if (!n) { return; }/' "without a stick nothing is said"
+run core/logs.c 's/  s.saved = s.copied > 0;/  s.saved = 1;/' "a save that could read nothing is called saved"
+run core/logs.c 's/  s.saved = 0;//' "a save that fails is called saved when the one before went well"
+run core/logs.c 's/when\[k\] > newest\[i\]\[4 + k\]/when[k] < newest[i][4 + k]/' "the oldest records of a restart are taken"
+run core/logs.c 's/ return name\[18\] == ._. .. lower(name\[19\]) == .r. .. !name\[20\] ? name + 4 : 0;/ return name + 4;/' "records of a fault code are taken for a restart"
+run core/logs.c 's/(g->kind == KIND_RESTART ? record(f->name) : lg_wends(f->name, ".log"))/(g->kind == KIND_RESTART \&\& record(f->name) ? 0 : lg_wends(f->name, ".log"))/' "every log of a record is copied, and not the one that names the program"
+run core/logs.c 's/lg_wlen(name) == lg_len(wanted\[i\]) .. lg_wends/lg_wends/' "a file whose name only ends like a record is taken"
 echo
 if [ "$missed" -eq 0 ]; then echo "all $total breaks were noticed"; else echo "$missed of $total breaks were MISSED or could not be made"; exit 1; fi

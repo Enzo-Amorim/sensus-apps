@@ -8,7 +8,8 @@ behaviour are facts and are used. Tools under other licences may be run where th
 
 | Files | Origin |
 |---|---|
-| `core/lg.h`, `core/logs.c`, `pc/fuzz.c`, `tools/fakeunit.py`, `tests/test_core.py`, `tests/sim.py`, `tests/shots.py`, `tests/test_package.py`, `tests/mutate-core.sh`, `host/glue.c`, `host/glue.h`, `qml/App.qml`, `README.md` | written for this project on 2026-12-27 |
+| `core/lg.h`, `core/logs.c`, `pc/fuzz.c`, `tools/fakeunit.py`, `tests/test_core.py`, `tests/sim.py`, `tests/shots.py`, `tests/test_package.py`, `tests/mutate-core.sh`, `host/glue.c`, `host/glue.h`, `qml/App.qml`, `README.md` | written for this project on 2026-12-27; the screen of `qml/App.qml` anew on 2026-12-28 |
+| `qml/Drawing.qml`, `qml/Look.js` | written for this project on 2026-12-28, after its own mockup; `Look.js` and the forms of `qml/Words.qml` and `qml/Tap.qml` are shared with Nearby on Wikipedia |
 | `core/util.c`, `qml/main.qml`, `qml/Words.qml`, `qml/Tap.qml`, `tools/pchost.py`, `tools/preview.py`, `tools/lint51.py`, `tools/manifest.py`, `tools/package.py`, `tools/make-icons.py`, `tests/eyes.py`, `tests/similar.py`, `Makefile`, `Makefile.unit`, `host/qt.imports` | this project's own earlier work (Nearby on Wikipedia, MIT, same authors), cut down and changed for this app. Those files had been through an audit of their own: the screens, the preview, the lint, the helpers of `eyes.py` and `Makefile.unit` were written again from descriptions after a first draft had been modelled on non-MIT sources, and the drafts were set aside. Nothing was taken from that set-aside folder here; it was not opened |
 | `host/host.cpp` | adapted from `apps/stopwatch-tile/host/host.cpp` of AYastrebov's sensus-slint, MIT, as its head says |
 | `vendor/` | MIT files, unchanged: see `vendor/README.md` |
