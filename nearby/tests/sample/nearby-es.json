@@ -1,0 +1,144 @@
+{
+ "_note": "Datos de muestra para las pruebas, con la forma de la respuesta de Wikipedia. Textos escritos para este proyecto, posiciones aproximadas. No es texto de Wikipedia.",
+ "batchcomplete": true,
+ "query": {
+  "pages": [
+   {
+    "pageid": 800001,
+    "ns": 0,
+    "title": "Estación Arariboia",
+    "index": -1,
+    "coordinates": [
+     {
+      "lat": -22.8937,
+      "lon": -43.1247,
+      "primary": true,
+      "globe": "earth"
+     }
+    ],
+    "description": "terminal de ferris en Niterói",
+    "descriptionsource": "central",
+    "extract": "La Estación Arariboia es la terminal de ferris del centro de Niterói. Desde aquí salen las barcas que cruzan la bahía de Guanabara hacia Río de Janeiro."
+   },
+   {
+    "pageid": 800002,
+    "ns": 0,
+    "title": "Camino Niemeyer",
+    "index": 0,
+    "coordinates": [
+     {
+      "lat": -22.8885,
+      "lon": -43.128,
+      "primary": true,
+      "globe": "earth"
+     }
+    ],
+    "description": "conjunto de edificios a orillas de la bahía",
+    "descriptionsource": "central",
+    "extract": "El Camino Niemeyer es un conjunto de edificios proyectados por Oscar Niemeyer a lo largo de la orilla de Niterói."
+   },
+   {
+    "pageid": 800003,
+    "ns": 0,
+    "title": "Museo de Arte Contemporáneo de Niterói",
+    "index": 1,
+    "coordinates": [
+     {
+      "lat": -22.9078,
+      "lon": -43.1259,
+      "primary": true,
+      "globe": "earth"
+     }
+    ],
+    "description": "museo proyectado por Oscar Niemeyer",
+    "descriptionsource": "central",
+    "extract": "El Museo de Arte Contemporáneo de Niterói, conocido como MAC, se inauguró en 1996 en el Mirador de Boa Viagem. Su edificio circular es uno de los símbolos de la ciudad."
+   },
+   {
+    "pageid": 800004,
+    "ns": 0,
+    "title": "Playa de Icaraí",
+    "index": 2,
+    "coordinates": [
+     {
+      "lat": -22.905,
+      "lon": -43.11,
+      "primary": true,
+      "globe": "earth"
+     }
+    ],
+    "description": "playa urbana de Niterói",
+    "descriptionsource": "central",
+    "extract": "La Playa de Icaraí es una de las más conocidas de Niterói. Desde su paseo se ve Río de Janeiro al otro lado de la bahía."
+   },
+   {
+    "pageid": 800005,
+    "ns": 0,
+    "title": "Universidad Federal Fluminense",
+    "index": 3,
+    "coordinates": [
+     {
+      "lat": -22.8985,
+      "lon": -43.1325,
+      "primary": true,
+      "globe": "earth"
+     }
+    ],
+    "description": "universidad pública con sede en Niterói",
+    "descriptionsource": "central",
+    "extract": "La Universidad Federal Fluminense, UFF, tiene su sede en Niterói y campus en varias ciudades del estado de Río de Janeiro."
+   },
+   {
+    "pageid": 800006,
+    "ns": 0,
+    "title": "Puente Río-Niterói",
+    "index": 4,
+    "coordinates": [
+     {
+      "lat": -22.871,
+      "lon": -43.164,
+      "primary": true,
+      "globe": "earth"
+     }
+    ],
+    "description": "puente sobre la bahía de Guanabara",
+    "descriptionsource": "central",
+    "extract": "El Puente Río-Niterói une las dos ciudades sobre la bahía de Guanabara. Mide más de trece kilómetros."
+   },
+   {
+    "pageid": 800007,
+    "ns": 0,
+    "title": "Fortaleza de Santa Cruz da Barra",
+    "index": 5,
+    "coordinates": [
+     {
+      "lat": -22.938,
+      "lon": -43.134,
+      "primary": true,
+      "globe": "earth"
+     }
+    ],
+    "description": "fortaleza en la entrada de la bahía de Guanabara",
+    "descriptionsource": "central",
+    "extract": "La Fortaleza de Santa Cruz da Barra guarda la entrada de la bahía de Guanabara desde el lado de Niterói."
+   },
+   {
+    "pageid": 800008,
+    "ns": 0,
+    "title": "Aeropuerto Santos Dumont",
+    "index": 6,
+    "coordinates": [
+     {
+      "lat": -22.9105,
+      "lon": -43.1631,
+      "primary": true,
+      "globe": "earth"
+     }
+    ],
+    "description": "aeropuerto en el centro de Río de Janeiro",
+    "descriptionsource": "central",
+    "extract": "El Aeropuerto Santos Dumont está en el centro de Río de Janeiro, a orillas de la bahía de Guanabara."
+   }
+  ]
+ }
+}

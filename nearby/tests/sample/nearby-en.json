@@ -1,0 +1,144 @@
+{
+ "_note": "Sample data for testing, in the shape of Wikipedia's answer. Texts written for this project, positions approximate. Not Wikipedia's text.",
+ "batchcomplete": true,
+ "query": {
+  "pages": [
+   {
+    "pageid": 800001,
+    "ns": 0,
+    "title": "Arariboia Station",
+    "index": -1,
+    "coordinates": [
+     {
+      "lat": -22.8937,
+      "lon": -43.1247,
+      "primary": true,
+      "globe": "earth"
+     }
+    ],
+    "description": "ferry terminal in Niterói",
+    "descriptionsource": "central",
+    "extract": "Arariboia Station is the ferry terminal in the centre of Niterói. Boats leave from it across Guanabara Bay to Praça XV in Rio de Janeiro."
+   },
+   {
+    "pageid": 800002,
+    "ns": 0,
+    "title": "Niemeyer Way",
+    "index": 0,
+    "coordinates": [
+     {
+      "lat": -22.8885,
+      "lon": -43.128,
+      "primary": true,
+      "globe": "earth"
+     }
+    ],
+    "description": "group of buildings on the bay shore",
+    "descriptionsource": "central",
+    "extract": "Niemeyer Way is a set of buildings designed by Oscar Niemeyer along the Niterói waterfront. It brings together cultural venues that face Guanabara Bay."
+   },
+   {
+    "pageid": 800003,
+    "ns": 0,
+    "title": "Niterói Contemporary Art Museum",
+    "index": 1,
+    "coordinates": [
+     {
+      "lat": -22.9078,
+      "lon": -43.1259,
+      "primary": true,
+      "globe": "earth"
+     }
+    ],
+    "description": "museum designed by Oscar Niemeyer",
+    "descriptionsource": "central",
+    "extract": "The Niterói Contemporary Art Museum, known as MAC, opened in 1996 on the Boa Viagem lookout. Oscar Niemeyer's round building has become one of the city's symbols.\n\nFrom its forecourt you can see Guanabara Bay and Rio de Janeiro on the far side."
+   },
+   {
+    "pageid": 800004,
+    "ns": 0,
+    "title": "Icaraí Beach",
+    "index": 2,
+    "coordinates": [
+     {
+      "lat": -22.905,
+      "lon": -43.11,
+      "primary": true,
+      "globe": "earth"
+     }
+    ],
+    "description": "urban beach in Niterói",
+    "descriptionsource": "central",
+    "extract": "Icaraí Beach is one of the best-known beaches in Niterói. A promenade runs the length of the shore, with a view of Sugarloaf Mountain."
+   },
+   {
+    "pageid": 800005,
+    "ns": 0,
+    "title": "Fluminense Federal University",
+    "index": 3,
+    "coordinates": [
+     {
+      "lat": -22.8985,
+      "lon": -43.1325,
+      "primary": true,
+      "globe": "earth"
+     }
+    ],
+    "description": "public university based in Niterói",
+    "descriptionsource": "central",
+    "extract": "Fluminense Federal University, UFF, is based in Niterói and has campuses in several cities of Rio de Janeiro state."
+   },
+   {
+    "pageid": 800006,
+    "ns": 0,
+    "title": "Rio–Niterói Bridge",
+    "index": 4,
+    "coordinates": [
+     {
+      "lat": -22.871,
+      "lon": -43.164,
+      "primary": true,
+      "globe": "earth"
+     }
+    ],
+    "description": "bridge over Guanabara Bay",
+    "descriptionsource": "central",
+    "extract": "The Rio–Niterói Bridge joins the two cities across Guanabara Bay. It opened in 1974 and is about 13 kilometres long."
+   },
+   {
+    "pageid": 800007,
+    "ns": 0,
+    "title": "Santa Cruz da Barra Fortress",
+    "index": 5,
+    "coordinates": [
+     {
+      "lat": -22.938,
+      "lon": -43.134,
+      "primary": true,
+      "globe": "earth"
+     }
+    ],
+    "description": "fortress at the mouth of Guanabara Bay",
+    "descriptionsource": "central",
+    "extract": "Santa Cruz da Barra Fortress guards the entrance to Guanabara Bay on the Niterói side. It is among the oldest fortifications in the country and is open to visitors."
+   },
+   {
+    "pageid": 800008,
+    "ns": 0,
+    "title": "Santos Dumont Airport",
+    "index": 6,
+    "coordinates": [
+     {
+      "lat": -22.9105,
+      "lon": -43.1631,
+      "primary": true,
+      "globe": "earth"
+     }
+    ],
+    "description": "airport in central Rio de Janeiro",
+    "descriptionsource": "central",
+    "extract": "Santos Dumont Airport lies in the centre of Rio de Janeiro on the shore of Guanabara Bay. It handles domestic flights."
+   }
+  ]
+ }
+}

@@ -1,0 +1,288 @@
+{
+ "_note": "Sample data for testing, in the shape of Wikipedia's answer. Texts written for this project, positions approximate. Not Wikipedia's text.",
+ "batchcomplete": true,
+ "query": {
+  "pages": [
+   {
+    "pageid": 900001,
+    "ns": 0,
+    "title": "Estação Arariboia",
+    "index": -1,
+    "coordinates": [
+     {
+      "lat": -22.8937,
+      "lon": -43.1247,
+      "primary": true,
+      "globe": "earth"
+     }
+    ],
+    "description": "terminal hidroviário em Niterói",
+    "descriptionsource": "central",
+    "extract": "A Estação Arariboia é o terminal das barcas no centro de Niterói. Dela partem as embarcações que cruzam a Baía de Guanabara até a Praça XV, no Rio de Janeiro."
+   },
+   {
+    "pageid": 900002,
+    "ns": 0,
+    "title": "Teatro Municipal de Niterói",
+    "index": 0,
+    "coordinates": [
+     {
+      "lat": -22.8931,
+      "lon": -43.1232,
+      "primary": true,
+      "globe": "earth"
+     }
+    ],
+    "description": "teatro no centro de Niterói",
+    "descriptionsource": "central",
+    "extract": "O Teatro Municipal de Niterói é uma casa de espetáculos do século XIX no centro da cidade. Recebe peças, concertos e festivais ao longo do ano."
+   },
+   {
+    "pageid": 900003,
+    "ns": 0,
+    "title": "Caminho Niemeyer",
+    "index": 1,
+    "coordinates": [
+     {
+      "lat": -22.8885,
+      "lon": -43.128,
+      "primary": true,
+      "globe": "earth"
+     }
+    ],
+    "description": "conjunto arquitetônico à beira da baía",
+    "descriptionsource": "central",
+    "extract": "O Caminho Niemeyer é um conjunto de edifícios projetados por Oscar Niemeyer na orla de Niterói. Reúne espaços culturais voltados para a Baía de Guanabara."
+   },
+   {
+    "pageid": 900004,
+    "ns": 0,
+    "title": "Teatro Popular Oscar Niemeyer",
+    "index": 2,
+    "coordinates": [
+     {
+      "lat": -22.8873,
+      "lon": -43.1283,
+      "primary": true,
+      "globe": "earth"
+     }
+    ],
+    "description": "teatro em Niterói",
+    "descriptionsource": "central",
+    "extract": "O Teatro Popular Oscar Niemeyer faz parte do Caminho Niemeyer. Seu palco pode se abrir para a praça externa, o que permite apresentações ao ar livre."
+   },
+   {
+    "pageid": 900005,
+    "ns": 0,
+    "title": "Museu de Arte Contemporânea de Niterói",
+    "index": 3,
+    "coordinates": [
+     {
+      "lat": -22.9078,
+      "lon": -43.1259,
+      "primary": true,
+      "globe": "earth"
+     }
+    ],
+    "description": "museu projetado por Oscar Niemeyer",
+    "descriptionsource": "central",
+    "extract": "O Museu de Arte Contemporânea de Niterói, conhecido como MAC, foi inaugurado em 1996 no Mirante da Boa Viagem. O edifício circular de Oscar Niemeyer tornou-se um dos símbolos da cidade.\n\nDo pátio se avista a Baía de Guanabara e o Rio de Janeiro do outro lado. O acervo é dedicado à arte contemporânea brasileira."
+   },
+   {
+    "pageid": 900006,
+    "ns": 0,
+    "title": "Ilha da Boa Viagem",
+    "index": 4,
+    "coordinates": [
+     {
+      "lat": -22.9093,
+      "lon": -43.1297,
+      "primary": true,
+      "globe": "earth"
+     }
+    ],
+    "description": "ilha na Baía de Guanabara",
+    "descriptionsource": "central",
+    "extract": "A Ilha da Boa Viagem fica em frente à praia de mesmo nome e é ligada ao continente por uma ponte. No alto há uma pequena igreja e ruínas de uma fortificação."
+   },
+   {
+    "pageid": 900007,
+    "ns": 0,
+    "title": "Praia de Icaraí",
+    "index": 5,
+    "coordinates": [
+     {
+      "lat": -22.905,
+      "lon": -43.11,
+      "primary": true,
+      "globe": "earth"
+     }
+    ],
+    "description": "praia urbana de Niterói",
+    "descriptionsource": "central",
+    "extract": "A Praia de Icaraí é uma das praias mais conhecidas de Niterói. O calçadão acompanha toda a orla e tem vista para o Pão de Açúcar."
+   },
+   {
+    "pageid": 900008,
+    "ns": 0,
+    "title": "Universidade Federal Fluminense",
+    "index": 6,
+    "coordinates": [
+     {
+      "lat": -22.8985,
+      "lon": -43.1325,
+      "primary": true,
+      "globe": "earth"
+     }
+    ],
+    "description": "universidade pública com sede em Niterói",
+    "descriptionsource": "central",
+    "extract": "A Universidade Federal Fluminense, a UFF, tem sede em Niterói e campi em várias cidades do estado do Rio de Janeiro. O campus do Gragoatá fica à beira da baía."
+   },
+   {
+    "pageid": 900009,
+    "ns": 0,
+    "title": "Forte de Gragoatá",
+    "index": 7,
+    "coordinates": [
+     {
+      "lat": -22.901,
+      "lon": -43.1355,
+      "primary": true,
+      "globe": "earth"
+     }
+    ],
+    "description": "fortificação em Niterói",
+    "descriptionsource": "central",
+    "extract": "O Forte de Gragoatá é uma fortificação colonial na entrada da enseada de São Domingos. Fazia parte da defesa da Baía de Guanabara."
+   },
+   {
+    "pageid": 900010,
+    "ns": 0,
+    "title": "Campo de São Bento",
+    "index": 8,
+    "coordinates": [
+     {
+      "lat": -22.903,
+      "lon": -43.1075,
+      "primary": true,
+      "globe": "earth"
+     }
+    ],
+    "description": "parque urbano em Icaraí",
+    "descriptionsource": "central",
+    "extract": "O Campo de São Bento é um parque arborizado no bairro de Icaraí. Tem lagos, áreas de lazer e uma feira de artesanato nos fins de semana."
+   },
+   {
+    "pageid": 900011,
+    "ns": 0,
+    "title": "Museu do Ingá",
+    "index": 9,
+    "coordinates": [
+     {
+      "lat": -22.904,
+      "lon": -43.125,
+      "primary": true,
+      "globe": "earth"
+     }
+    ],
+    "description": "museu de história e arte",
+    "descriptionsource": "central",
+    "extract": "O Museu do Ingá ocupa um palacete que já foi sede do governo fluminense. Guarda coleções de história, arte popular e artes visuais do estado."
+   },
+   {
+    "pageid": 900012,
+    "ns": 0,
+    "title": "Solar do Jambeiro",
+    "index": 10,
+    "coordinates": [
+     {
+      "lat": -22.9015,
+      "lon": -43.123,
+      "primary": true,
+      "globe": "earth"
+     }
+    ],
+    "description": "casarão histórico e centro cultural",
+    "descriptionsource": "central"
+   },
+   {
+    "pageid": 900013,
+    "ns": 0,
+    "title": "Ponte Rio–Niterói",
+    "index": 11,
+    "coordinates": [
+     {
+      "lat": -22.871,
+      "lon": -43.164,
+      "primary": true,
+      "globe": "earth"
+     }
+    ],
+    "description": "ponte sobre a Baía de Guanabara",
+    "descriptionsource": "central",
+    "extract": "A Ponte Rio–Niterói liga as duas cidades sobre a Baía de Guanabara. Foi aberta em 1974 e tem cerca de 13 quilômetros de extensão."
+   },
+   {
+    "pageid": 900014,
+    "ns": 0,
+    "title": "Fortaleza de Santa Cruz da Barra",
+    "index": 12,
+    "coordinates": [
+     {
+      "lat": -22.938,
+      "lon": -43.134,
+      "primary": true,
+      "globe": "earth"
+     }
+    ],
+    "description": "fortaleza na entrada da Baía de Guanabara",
+    "descriptionsource": "central",
+    "extract": "A Fortaleza de Santa Cruz da Barra guarda a entrada da Baía de Guanabara pelo lado de Niterói. É uma das fortificações mais antigas do país e pode ser visitada."
+   },
+   {
+    "pageid": 900015,
+    "ns": 0,
+    "title": "Aeroporto Santos Dumont",
+    "index": 13,
+    "coordinates": [
+     {
+      "lat": -22.9105,
+      "lon": -43.1631,
+      "primary": true,
+      "globe": "earth"
+     }
+    ],
+    "description": "aeroporto no centro do Rio de Janeiro",
+    "descriptionsource": "central",
+    "extract": "O Aeroporto Santos Dumont fica no centro do Rio de Janeiro, à beira da Baía de Guanabara. Atende voos domésticos."
+   },
+   {
+    "pageid": 900016,
+    "ns": 0,
+    "title": "Parque da Cidade de Niterói",
+    "index": 14,
+    "coordinates": [
+     {
+      "lat": -22.933,
+      "lon": -43.088,
+      "primary": true,
+      "globe": "earth"
+     }
+    ],
+    "description": "parque e mirante",
+    "descriptionsource": "central",
+    "extract": "O Parque da Cidade fica no alto de um morro e tem um dos mirantes mais amplos de Niterói. De lá se veem as praias oceânicas e a baía, e há rampas de voo livre."
+   },
+   {
+    "pageid": 900017,
+    "ns": 0,
+    "title": "Página sem posição",
+    "index": 15,
+    "description": "serve para testar: deve ficar fora da lista",
+    "descriptionsource": "central",
+    "extract": "Esta entrada não tem coordenadas."
+   }
+  ]
+ }
+}

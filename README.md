@@ -30,9 +30,12 @@ This repository is not listed on Homebrew's Discover page while its apps are unp
 
 ## Source and licence
 
-The apps' own code is under the MIT licence: see [LICENSE](LICENSE). What comes from other projects, and their
-licence texts, is in [THIRD-PARTY.md](THIRD-PARTY.md). The source of each app is being added to this repository;
-until it is there, ask for it in an issue.
+Each app's full source, tests and build files are in this repository: [nearby/](nearby/) and [logs-to-usb/](logs-to-usb/).
+Each folder's README says what has been proven and what has not.
+
+The apps' own code is under the MIT licence: see [LICENSE](LICENSE). What comes from other projects, and their licence
+texts, is listed per app: [nearby/THIRD-PARTY.md](nearby/THIRD-PARTY.md) and
+[logs-to-usb/THIRD-PARTY.md](logs-to-usb/THIRD-PARTY.md).
 
 The texts Nearby shows come from Wikipedia while it runs and are their authors', under CC BY-SA 4.0.
 
