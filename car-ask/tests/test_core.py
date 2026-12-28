@@ -383,7 +383,7 @@ def moving_and_stopping():
             m.stopped = True
             seen["sent"] = len(m.sent)
     m = talk("stop as an answer arrives", STOPPED, ALL, before=lambda m: setattr(m, "on_recv", arm))
-    check("stop as an answer arrives: at most one question more", len(m.sent) - seen["sent"] <= 1, len(m.sent) - seen["sent"])
+    check("stop as an answer arrives: no question more", len(m.sent) == seen["sent"], len(m.sent) - seen["sent"])
 
 
 def clocks():
