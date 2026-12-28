@@ -1,0 +1,149 @@
+# SPDX-License-Identifier: MIT
+# Dash - the program for the head unit: build/unit/dash.exe, from host/, core/ and vendor/ only.
+#
+#   make -f Makefile.unit                              build/unit/dash.exe and dash.map; all it writes is in build/unit
+#   make -f Makefile.unit SLINT=/path/to/sensus-slint  a clone of AYastrebov/sensus-slint (also read from the environment):
+#                                                      its tools/ihu-a9-check.py checks the program for the IHU 3.0, and
+#                                                      tests/sim.py runs the program in its simulator. Both are GPL and
+#                                                      are used where they lie; nothing of them is in this project.
+#   make -f Makefile.unit test [ONLY='a9 save']        python3 tests/sim.py: the program in the simulator, scene by scene
+#
+# Needs GNU make 4.3, clang with lld-link, llvm-ar, llvm-dlltool and llvm-readobj, and python3.
+# A program that this file has built and checked has still never run in a car.
+
+ifeq ($(filter grouped-target,$(.FEATURES)),)
+$(error Makefile.unit needs GNU make 4.3 or newer: this is $(MAKE_VERSION))
+endif
+ifneq ($(filter all clean,$(MAKECMDGOALS)),)
+$(error `all` and `clean` are targets of vendor/openihu-sdk/sdk.mk, which is used here for its flags only. Build with `make -f Makefile.unit`; `rm -rf build/unit` or `make clean` removes what was built)
+endif
+
+SLINT     ?= ../sensus-slint
+B         := build/unit
+export SLINT
+
+# ---- the compiler and its flags: the SDK's. Its own rules need APP and SRCS, which stay empty: none of them is used.
+IHU_SDK := vendor/openihu-sdk
+APP :=
+SRCS :=
+include $(IHU_SDK)/sdk.mk
+.DEFAULT_GOAL := unit
+
+# The SDK builds for the IHU 3.2. The same program must run on the IHU 3.0, whose Cortex-A9 has no instruction to
+# divide and no fused multiply-add.
+FLAGS := $(subst vfpv4-d16,vfpv3-d16,$(subst cortex-a15,cortex-a9,$(IHU_CFLAGS)))
+ifeq ($(and $(findstring -mcpu=cortex-a9,$(FLAGS)),$(findstring -mfpu=vfpv3-d16,$(FLAGS))),)
+$(error $(IHU_SDK)/sdk.mk no longer names cortex-a15 and vfpv4-d16: the flags for the Cortex-A9 cannot be made from it)
+endif
+
+# ---- the name and the version that the program shows, from app.conf
+VERSION   := $(shell sed -n 's/^VersionName *= *\([^ ;]*\).*/\1/p' app.conf 2>/dev/null)
+ifeq ($(VERSION),)
+VERSION   := $(shell sed -n 's/^.define RUN_VERSION "\(.*\)".*/\1/p' core/run.h)
+endif
+TILE_NAME := $(shell sed -n 's/^ApplicationName *= *\([^;]*[^; ]\).*/\1/p' app.conf 2>/dev/null)
+ifeq ($(TILE_NAME),)
+TILE_NAME := Dash
+endif
+
+# ---- what the program is made of
+CORE_OBJS := $(patsubst %.c,$(B)/obj/%.o,$(sort $(wildcard core/*.c)))
+OBJS      := $(B)/obj/host/host.o $(B)/obj/host/glue.o $(B)/obj/host/gfx_unit.o $(B)/obj/host/gps.o \
+             $(addprefix $(B)/obj/vendor/sensus-slint/host/,log.o crash.o rt64.o) \
+             $(addprefix $(B)/obj/vendor/openihu-sdk/crt/,crt0.o ihulib.o entry.o) $(CORE_OBJS)
+QT_LIBS   := $(B)/lib/libihu_qt.a $(B)/lib/Qt5Core.lib $(B)/lib/Qt5Gui.lib $(B)/lib/Qt5Quick.lib
+CE_LIBS   := $(B)/lib/libihu_coredll.a $(B)/lib/coredll.lib
+GL_LIBS   := $(B)/lib/libihu_gles2.a $(B)/lib/gles2.lib $(B)/lib/libihu_egl.a $(B)/lib/egl.lib
+LIBS      := $(QT_LIBS) $(CE_LIBS) $(GL_LIBS)
+EXE       := $(B)/dash.exe
+
+unit: $(EXE)
+
+# ---- a value that is no file: a stamp holds it, and is written anew only when the value is another one, so that
+# what depends on the stamp is made again then and only then.
+sh = '$(subst ','\'',$(1))'
+
+# whether the check for the Cortex-A9 is there: a program that was linked without it is linked and checked once it is
+A9_CHECK := $(wildcard $(SLINT)/tools/ihu-a9-check.py)
+A9_VALUE := $(if $(A9_CHECK),checked for the Cortex-A9,not checked for the Cortex-A9)
+A9_STAMP := $(B)/a9.stamp
+ifneq ($(shell printf '%s\n' '$(A9_VALUE)' | cmp -s - $(A9_STAMP) && echo same),same)
+$(A9_STAMP): FORCE
+endif
+$(A9_STAMP):
+	@mkdir -p $(@D)
+	@printf '%s\n' '$(A9_VALUE)' > $@
+
+# ---- compiling: build/unit/obj/<the path of the source>.o, each with the list of the headers it read beside it
+$(B)/obj/%.o: %.c
+	@mkdir -p $(@D)
+	$(QUIET)$(CC) $(FLAGS) $(EXTRA) -MMD -MP -c $< -o $@
+$(B)/obj/%.o: %.cpp
+	@mkdir -p $(@D)
+	clang++ $(FLAGS) $(EXTRA) -MMD -MP -c $< -o $@
+$(B)/obj/%.o: %.s
+	@mkdir -p $(@D)
+	$(CC) --target=thumbv7-pc-windows-msvc -c $< -o $@
+
+$(B)/obj/host/host.o: EXTRA := -std=c++17 -fno-exceptions -fno-rtti -fno-threadsafe-statics -Ihost -Ivendor/sensus-slint/host \
+                               -DVERSION=$(call sh,L"$(VERSION)") -DTILE_NAME=$(call sh,L"$(TILE_NAME)")
+$(B)/obj/host/host.o: app.conf core/run.h
+$(B)/obj/host/glue.o $(B)/obj/host/gfx_unit.o $(B)/obj/host/gps.o: EXTRA := -std=c11 -Ihost -Icore -Ivendor/sensus-slint/host
+$(CORE_OBJS): EXTRA := -std=c11
+$(OBJS): Makefile.unit $(IHU_SDK)/sdk.mk
+
+# ---- the import libraries, made by the SDK's tools: what the program takes from the unit's Qt and from coredll.dll
+$(QT_LIBS) &: host/qt.imports $(IHU_SDK)/tools/ihu-cxximports.py
+	$(PY) $(IHU_SDK)/tools/ihu-cxximports.py host/qt.imports --lib $(B)/lib --tmp $(B)/imports
+# the header that comes with them must be the one the sources were compiled with
+$(CE_LIBS) &: $(IHU_SDK)/spec/coredll.spec $(IHU_SDK)/tools/ihu-genimports.py $(IHU_SDK)/include/ihu/imports_coredll.h
+	$(PY) $(IHU_SDK)/tools/ihu-genimports.py $(IHU_SDK)/spec/coredll.spec --inc $(B)/gen --lib $(B)/lib --tmp $(B)/imports
+	@cmp $(B)/gen/imports_coredll.h $(IHU_SDK)/include/ihu/imports_coredll.h || \
+	  { echo "$(IHU_SDK)/include/ihu/imports_coredll.h is NOT what ihu-genimports.py writes from spec/coredll.spec"; exit 1; }
+
+# OpenGL ES and EGL, for the run on the driver display (host/gfx_unit.c): the same tool, the SDK's two other lists
+$(GL_LIBS) &: $(IHU_SDK)/spec/gles2.spec $(IHU_SDK)/spec/egl.spec $(IHU_SDK)/tools/ihu-genimports.py
+	$(PY) $(IHU_SDK)/tools/ihu-genimports.py $(IHU_SDK)/spec/gles2.spec --inc $(B)/gen --lib $(B)/lib --tmp $(B)/imports
+	$(PY) $(IHU_SDK)/tools/ihu-genimports.py $(IHU_SDK)/spec/egl.spec --inc $(B)/gen --lib $(B)/lib --tmp $(B)/imports
+	@cmp $(B)/gen/imports_gles2.h $(IHU_SDK)/include/ihu/imports_gles2.h && cmp $(B)/gen/imports_egl.h $(IHU_SDK)/include/ihu/imports_egl.h || \
+	  { echo "the SDK's headers for OpenGL ES or EGL are NOT what ihu-genimports.py writes from its lists"; exit 1; }
+
+# ---- linking, as sdk.mk does it, and /Brepro: the same input gives the same bytes. Then the SDK's changes for Windows
+# CE and its check; then the check for the Cortex-A9, where it is there. A program that fails one does not stay.
+#
+# WHEN THE A9 CHECK FAILS. sensus-slint's tools/ihu-a9-check.py reads the whole code section as instructions, and with
+# it the constants that the compiler puts behind a function (the literal pools; with -mno-movt every larger constant
+# is there). It cannot tell the two apart: a constant of the form 0xF?F?FB9? is reported as "divide" (the pattern of
+# sdiv), and so is 0xF?F?FBB? (udiv); the numbers -1136 to -1121 and -1104 to -1089 are among them. It happened on
+# 2026-12-27 in the app this file was first written for (Nearby on Wikipedia): a block of 1124 bytes was zeroed by a
+# loop that counts up from -1124, and 0xFFFFFB9C stood behind the function. To tell a constant from an instruction,
+# list the words with such a pattern, object by object:
+#     for o in $(find build/unit/obj -name '*.o'); do llvm-objdump -d --mattr=+hwdiv,+vfp4 $o | \
+#       grep -wE 'sdiv|udiv|vfn?m[as]' | sed "s|^|$o: |"; done
+# (without --mattr the disassembler shows both kinds as <unknown>). A line as `360: fb9c ffff  sdiv pc, r12, pc` is a
+# constant if the same object loads that very word, which `llvm-objdump -d $o | grep '@ 0x360 '` shows as
+# `ldr r0, [pc, #0x300]  @ 0x360 <.LCPI4_0>`, and if it stands behind the function's end. Then change the source so
+# that the constant is another one (there, the block got 48 bytes more). A word that nothing loads, in the run of a
+# function, is an instruction: that object was built for another processor, which is what the check is for.
+# Its findings are never filtered: a program that fails it is deleted. Without the checkout (SLINT) there is no check:
+# the program is then kept, and the build says in capitals that it was NOT CHECKED.
+.DELETE_ON_ERROR:
+A9_FAILED := the check for the Cortex-A9 failed and the program is deleted. If what it reports is no instruction but a constant: see WHEN THE A9 CHECK FAILS in Makefile.unit
+A9_MISSING := was NOT CHECKED for the Cortex-A9 of the IHU 3.0: there is no $(SLINT)/tools/ihu-a9-check.py. Give SLINT=/path/to/a/clone/of/AYastrebov/sensus-slint to make or in the environment
+define link
+	$(LD) /machine:arm /filealign:0x1000 /subsystem:windows /entry:ihu_arm_entry /nodefaultlib /base:0x10000 \
+	  /merge:.rdata=.data /Brepro /map:$(@:.exe=.map) /out:$@ $(filter %.o,$^) $(LIBS)
+	$(PY) $(IHU_SDK)/tools/ihu-cefix.py $@
+	$(PY) $(IHU_SDK)/tools/ihu-check.py $@
+	$(if $(A9_CHECK),$(PY) $(call sh,$(A9_CHECK)) $@ || { echo "$@: $(A9_FAILED)"; exit 1; },@echo "$@ $(A9_MISSING)")
+endef
+
+$(EXE): $(OBJS) $(LIBS) $(A9_STAMP)
+	$(link)
+
+test: $(EXE)
+	$(PY) tests/sim.py $(ONLY)
+
+-include $(OBJS:.o=.d)
+.PHONY: unit test FORCE
+FORCE:

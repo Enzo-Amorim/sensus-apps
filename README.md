@@ -31,11 +31,14 @@ This repository is not listed on Homebrew's Discover page while its apps are unp
 ## Source and licence
 
 Each app's full source, tests and build files are in this repository: [nearby/](nearby/) and [logs-to-usb/](logs-to-usb/).
+
+[dash/](dash/) is a third app in the making: a parked, 20-second test of drawing on the driver display. It has never run
+in a car, it is the riskiest of the three, and it is not offered in the index yet. Read its README before building it.
 Each folder's README says what has been proven and what has not.
 
 The apps' own code is under the MIT licence: see [LICENSE](LICENSE). What comes from other projects, and their licence
-texts, is listed per app: [nearby/THIRD-PARTY.md](nearby/THIRD-PARTY.md) and
-[logs-to-usb/THIRD-PARTY.md](logs-to-usb/THIRD-PARTY.md).
+texts, is listed per app: [nearby/THIRD-PARTY.md](nearby/THIRD-PARTY.md),
+[logs-to-usb/THIRD-PARTY.md](logs-to-usb/THIRD-PARTY.md) and [dash/THIRD-PARTY.md](dash/THIRD-PARTY.md).
 
 The texts Nearby shows come from Wikipedia while it runs and are their authors', under CC BY-SA 4.0.
 

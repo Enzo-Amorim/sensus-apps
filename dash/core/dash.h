@@ -1,0 +1,43 @@
+/* SPDX-License-Identifier: MIT
+ * Dash - a dashboard for the driver display of a Volvo with Sensus, from what the head unit knows by itself.
+ *
+ * This is all of the app's logic and all of its drawing, in plain C without a library and without a call to any
+ * system. A host around it (the unit's program, or pc/ for the tests and the preview) gives it the time and the car's
+ * position, and takes the finished picture: 640 x 480 points, the size of the layer that the unit's navigation draws
+ * its map on for the 12.3-inch driver display. One thread only. */
+#pragma once
+#include "canvas.h"
+
+#define DASH_VERSION "0.1.0-beta"
+enum { DASH_W = 640, DASH_H = 480 };
+
+typedef struct {
+  void (*log)(const char *line);
+  int (*load)(char *text, u32 cap);              /* the saved settings; bytes read or -1 */
+  int (*save)(const char *text, u32 n);
+} dash_env;
+
+enum { DASH_CMD_PAGE = 1,     /* value: a DASH_PAGE_ */
+       DASH_CMD_MILES,        /* 0 km, 1 miles */
+       DASH_CMD_RESET_TRIP,
+       DASH_CMD_ZONE,         /* the clock's distance from UTC, in minutes */
+       DASH_CMD_SWAP };       /* 1: the unit gives latitude and longitude the other way round */
+enum { DASH_PAGE_COMPASS, DASH_PAGE_TRIP, DASH_PAGE_FRAME, DASH_PAGES };
+enum { DASH_GPS_OFF, DASH_GPS_ASKED, DASH_GPS_FIX, DASH_GPS_MISSING };
+
+typedef struct {
+  u32 now_s, now_ms;           /* the unit's clock, UTC, since 1970 */
+  u32 ticks;                   /* milliseconds that only go forward */
+  int gps;                     /* DASH_GPS_ */
+  i32 lat, lon;                /* millionths of a degree */
+  int has_alt; i32 alt_dm;     /* height above the sea in tenths of a metre, if the unit says */
+  u32 fix_s, fix_ms;           /* when that position was taken */
+} dash_moment;
+
+void dash_init(const dash_env *env, int miles);
+void dash_command(int what, int value);
+void dash_beat(const dash_moment *now);                    /* whenever the host has news; twice a second is enough */
+/* Paints if anything is to be seen that was not there before (the compass turns smoothly between positions), and
+ * gives the picture: DASH_W * DASH_H * 4 bytes, red green blue alpha. *serial changes when the picture did. */
+const u8 *dash_frame(u32 ticks, u32 *serial);
+const char *dash_state_json(void);
