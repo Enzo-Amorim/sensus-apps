@@ -1,0 +1,40 @@
+# Enzo's Sensus apps
+
+Apps for the Volvo Sensus head unit (IHU 3.2), installable from [Homebrew](https://github.com/aaayd/SPAppstore).
+
+**Read this first.** These apps are unofficial and experimental. Each one says below whether it has been seen
+working in a car. "Not yet" means it has only passed tests on a PC and in an ARM simulator. Install at your own risk,
+with the car parked.
+
+## Apps
+
+| App | What it does | Version | Proven in a car |
+|---|---|---|---|
+| Nearby | Wikipedia articles about places around the car | 0.2.0-beta | Not yet |
+
+## Install
+
+1. In Homebrew, open **Repositories** and add `Enzo-Amorim/sensus-apps`.
+2. Open **Apps**, choose the app and install it. The car needs an internet connection, for example a phone hotspot.
+
+This repository is not listed on Homebrew's Discover page while its apps are unproven.
+
+## What the apps do with the car
+
+* They are ordinary apps. Nothing here changes the car's firmware or operating system.
+* Nearby asks Wikipedia for places near the car's position, over HTTPS, and shows them. It sends the position
+  rounded to three decimal places (about 100 m) and nothing else about the car. It has no part that starts with the car.
+
+## Source and licence
+
+The apps' own code is under the MIT licence: see [LICENSE](LICENSE). What comes from other projects, and their
+licence texts, is in [THIRD-PARTY.md](THIRD-PARTY.md). The source of each app is being added to this repository;
+until it is there, ask for it in an issue.
+
+The texts Nearby shows come from Wikipedia while it runs and are their authors', under CC BY-SA 4.0.
+
+Not affiliated with Volvo Cars or the Wikimedia Foundation.
+
+## Problems
+
+Open an issue here and say which car, which IHU and which version of the app.

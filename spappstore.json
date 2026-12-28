@@ -1,0 +1,21 @@
+{
+  "format": 1,
+  "name": "Enzo's Sensus apps",
+  "discoverable": false,
+  "apps": [
+    {
+      "id": "0x000000A7",
+      "name": "Nearby",
+      "version": "0.2.0-beta",
+      "versionCode": 1,
+      "summary": "Beta, not yet tried in a car. Wikipedia articles about places around the car.",
+      "author": "Enzo Amorim",
+      "url": "packages/0x000000A7-0.2.0-beta.zip",
+      "size": 130082,
+      "sha256": "da02ebdd7df1ca08e0955c8f54638c42b4821cdc2fea9cb0448fab02dfcf8553",
+      "ihu": [
+        "3.2"
+      ]
+    }
+  ]
+}
