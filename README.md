@@ -3,15 +3,15 @@
 Apps for the Volvo Sensus head unit (IHU 3.2), installable from [Homebrew](https://github.com/aaayd/SPAppstore).
 
 **Read this first.** These apps are unofficial and experimental. Each one says below whether it has been seen
-working in a car. "Not yet" means it has only passed tests on a PC and in an ARM simulator. Install at your own risk,
+working in a car. "Not yet" means it has only passed tests on a PC and in an ARM simulator; "yes" means one car, not every car. Install at your own risk,
 with the car parked.
 
 ## Apps
 
 | App | What it does | Version | Proven in a car |
 |---|---|---|---|
-| Nearby | Wikipedia articles about places around the car | 0.2.0-beta | Not yet |
-| Logs to USB | Copies the logs of the unit's homebrew apps to a USB stick, so a crash can be read afterwards. Changes nothing on the unit | 0.1.0-beta | Not yet |
+| Nearby | Wikipedia articles about places around the car | 0.2.0-beta | Partly. On a 2020 S60 T8 (IHU 3.2) it found the car's position and listed real places from Wikipedia, but most distances and directions were wrong. A fix is being worked on |
+| Logs to USB | Copies the logs of the unit's homebrew apps to a USB stick, so a crash can be read afterwards. Changes nothing on the unit | 0.1.0-beta | Yes. On a 2020 S60 T8 (IHU 3.2) it listed the logs and saved them to a stick, 27 Dec 2026 |
 
 ## Install
 
