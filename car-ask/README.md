@@ -7,10 +7,13 @@ the car for engine data, does the car answer?**
 
 ## What is proven
 
-0.1.0 ran in the car, twice. The connection from the centre screen to `198.18.32.1:13400` opened, with no firewall rule
+0.1.0 ran in one car, several times on one day. The connection from the centre screen to `198.18.32.1:13400` opened, with no firewall rule
 of ours needed, and the other side closed it within the same second, before it answered the request to be let in. The
 car's gateway does the same to a second tester while a session is open, so this does not say whether the line was busy
 or callers from inside are not wanted.
+
+During one of these tries the gateway behind the OBD socket was asked for its state four times a second over a cable. It
+said "free" all the time, so the question of the centre screen most likely never reached that gateway.
 
 ## Not proven
 
