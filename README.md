@@ -13,6 +13,7 @@ with the car parked.
 | Nearby | Wikipedia articles about places around the car | 0.3.0-beta | This version, with new screens: not yet. 0.2.1 did, on a 2020 S60 T8 (IHU 3.2), 28 Dec 2026: it found the car's position, got places from Wikipedia and showed distances that looked right. 0.2.0 had shown wrong ones; [the cause](nearby/README.md#why-the-distances-were-wrong) is known and avoided |
 | Logs to USB | Copies the logs of the unit's homebrew apps, and what the unit wrote down about its last restarts, to a USB stick, so a crash can be read afterwards. Changes nothing on the unit | 0.2.0-beta | This version, with new screens and the unit's own records: not yet. 0.1.0 did, on a 2020 S60 T8 (IHU 3.2), 27 Dec 2026: it listed the logs and saved them to a stick |
 | Dash | A dashboard on the 12.3-inch driver display, in the place of the map, from Start until Stop: Sport (G, braking and acceleration, a 0-100 clock), Range, Trip and Compass, from what the unit tells its apps | 0.2.1-beta | This version: not yet. 0.2.0, a 20-second test, did, on a 2020 S60 T8 (IHU 3.2), parked, 28 Dec 2026: its picture was on the driver display and four runs ended cleanly. It is the riskiest app here: read [what to do before and after](dash/README.md) first |
+| Apex | CarPlay in full size on the centre screen, by cable, and behind the wheel what you choose: the iPhone's map, or our Sport, Track, Range, Trip and Compass pages | 0.1.1-beta | Not yet. Close Lysview and Dash before you open it, and read [its README](https://github.com/Enzo-Amorim/apex) first |
 
 ### Listed here, made by someone else
 
@@ -45,6 +46,8 @@ Each app's full source, tests and build files are in this repository: [nearby/](
 [dash/](dash/) is the third: a dashboard on the driver display. An earlier version drew there in one parked car, this one
 has not run in a car yet, and it is the riskiest of the three. Read its README before installing it.
 Each folder's README says what has been proven and what has not.
+
+Apex has a repository of its own, [Enzo-Amorim/apex](https://github.com/Enzo-Amorim/apex), because its licence is another one: GPL 2.
 
 The apps' own code is under the MIT licence: see [LICENSE](LICENSE). What comes from other projects, and their licence
 texts, is listed per app: [nearby/THIRD-PARTY.md](nearby/THIRD-PARTY.md),
