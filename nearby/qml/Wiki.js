@@ -6,22 +6,90 @@
 .pragma library
 
 var EARTH = 6371000
+var PI = 3.141592653589793
 
-function rad(d) { return d * Math.PI / 180 }
+// ---- The app's own arithmetic ----
+// In a car (IHU 3.2, 27 Dec 2026) version 0.2.0 showed most places at "10 m N": the position and Wikipedia's
+// coordinates were right, the distances worked out from them were not. That version used the engine's Math.sin, cos,
+// asin, sqrt and atan2. Until it is known what the unit's engine does with them (Probe.js asks it), nothing that is
+// shown is worked out with them: everything below uses + - * / and comparisons only. tools/lint51.py refuses the
+// built-in functions in every file of this folder but Probe.js.
 
-// metres between two positions in degrees
-function distance(lat1, lon1, lat2, lon2) {
-    var a = Math.sin(rad(lat2 - lat1) / 2), b = Math.sin(rad(lon2 - lon1) / 2)
-    var h = a * a + Math.cos(rad(lat1)) * Math.cos(rad(lat2)) * b * b
-    return 2 * EARTH * Math.asin(Math.min(1, Math.sqrt(h)))
+// the nearest whole number, for numbers that fit in 32 bits
+function whole(v) { return v >= 0 ? (v + 0.5) | 0 : -((-v + 0.5) | 0) }
+
+// the square root, by Newton's steps on a number brought between 1 and 4; 0 for what has none
+function root(v) {
+    var s = 1, r, i
+    if (!(v > 0) || v > 1e300) return 0
+    while (v >= 4) { v /= 4; s *= 2 }
+    while (v < 1) { v *= 4; s /= 2 }
+    r = (1 + v) / 2
+    for (i = 0; i < 6; i++) r = (r + v / r) / 2
+    return r * s
 }
 
-// degrees from north, clockwise, from the first position to the second
+// the sine of an angle in radians: brought between -PI/2 and PI/2, then its series up to the 15th power
+function sine(x) {
+    var q
+    if (x !== x || x > 1e9 || x < -1e9) return 0
+    if (x > PI || x < -PI) x -= whole(x / (2 * PI)) * 2 * PI
+    if (x > PI / 2) x = PI - x
+    else if (x < -PI / 2) x = -PI - x
+    q = x * x
+    return x * (1 - q / 6 * (1 - q / 20 * (1 - q / 42 * (1 - q / 72 * (1 - q / 110 * (1 - q / 156 * (1 - q / 210)))))))
+}
+function cosine(x) { return sine(x + PI / 2) }
+
+// the angle whose sine is x, for x from 0 to 1: its series up to a half, and beyond that through the other angle
+function arcsine(x) {
+    var q
+    if (!(x > 0)) return 0
+    if (x >= 1) return PI / 2
+    if (x > 0.5) return PI / 2 - 2 * arcsine(root((1 - x) / 2))
+    q = x * x
+    return x * (1 + q * (1 / 6 + q * (3 / 40 + q * (15 / 336 + q * (105 / 3456 + q * (945 / 42240 + q * (10395 / 599040 + q * 135135 / 9676800)))))))
+}
+
+// the angle of the point (x, y) in radians, from -PI to PI; 0 for no point at all
+function angle(y, x) {
+    var ax = x < 0 ? -x : x, ay = y < 0 ? -y : y, a, t, q, r
+    if (!(ax > 0) && !(ay > 0)) return 0
+    a = ax > ay ? ay / ax : ax / ay                      // 0 to 1: at most 45 degrees
+    t = a > 0.41421356 ? (a - 1) / (a + 1) : a           // beyond 22.5 degrees: 45 degrees less
+    q = t * t
+    r = t * (1 - q * (1 / 3 - q * (1 / 5 - q * (1 / 7 - q * (1 / 9 - q * (1 / 11 - q * (1 / 13 - q / 15)))))))
+    if (a > 0.41421356) r += PI / 4
+    if (ay > ax) r = PI / 2 - r
+    if (x < 0) r = PI - r
+    return y < 0 ? -r : r
+}
+
+function rad(d) { return d * PI / 180 }
+// a difference of two longitudes, the short way round
+function turn(d) { return d > 180 ? d - 360 : d < -180 ? d + 360 : d }
+
+// a number with a size: not "not a number" and not endless
+function real(v) { return v - v === 0 }
+
+// metres between two positions in degrees; 0 when one of them is no position
+function distance(lat1, lon1, lat2, lon2) {
+    if (!(real(lat1) && real(lon1) && real(lat2) && real(lon2))) return 0
+    var a = sine(rad(lat2 - lat1) / 2), b = sine(rad(turn(lon2 - lon1)) / 2)
+    var h = a * a + cosine(rad(lat1)) * cosine(rad(lat2)) * b * b
+    if (!(h > 0)) return 0
+    return 2 * EARTH * arcsine(root(h > 1 ? 1 : h))
+}
+
+// degrees from north, clockwise, from the first position to the second; 0 for the same position
 function bearing(lat1, lon1, lat2, lon2) {
-    var y = Math.sin(rad(lon2 - lon1)) * Math.cos(rad(lat2))
-    var x = Math.cos(rad(lat1)) * Math.sin(rad(lat2)) - Math.sin(rad(lat1)) * Math.cos(rad(lat2)) * Math.cos(rad(lon2 - lon1))
-    var d = Math.atan2(y, x) * 180 / Math.PI
-    return (d + 360) % 360
+    if (!(real(lat1) && real(lon1) && real(lat2) && real(lon2))) return 0
+    var dl = rad(turn(lon2 - lon1)), half = sine(dl / 2)
+    var y = sine(dl) * cosine(rad(lat2))
+    // cos(lat1) sin(lat2) - sin(lat1) cos(lat2) cos(dl), written so that two near positions lose no digits
+    var x = sine(rad(lat2 - lat1)) + sine(rad(lat1)) * cosine(rad(lat2)) * 2 * half * half
+    var d = angle(y, x) * 180 / PI
+    return d < 0 ? d + 360 : d
 }
 
 var POINTS = {
@@ -31,7 +99,7 @@ var POINTS = {
 }
 function cardinal(deg, lang) {
     var p = POINTS[lang] || POINTS.en
-    return p[Math.round(deg / 45) % 8]
+    return p[whole(deg / 45) % 8]
 }
 
 // one decimal, none when it would be a nought: "1,3", "5"
@@ -45,11 +113,11 @@ function decimal(v, lang) {
 function far(m, lang, miles) {
     if (miles) {
         var mi = m / 1609.344
-        return (mi < 10 ? decimal(mi, lang) : Math.round(mi)) + " mi"
+        return (mi < 10 ? decimal(mi, lang) : whole(mi)) + " mi"
     }
-    if (m < 950) return Math.max(10, Math.round(m / 10) * 10) + " m"
+    if (m < 950) return (m < 15 ? 10 : whole(m / 10) * 10) + " m"
     var km = m / 1000
-    return (km < 10 ? decimal(km, lang) : Math.round(km)) + " km"
+    return (km < 10 ? decimal(km, lang) : whole(km)) + " km"
 }
 
 // Wikipedia's answer (action=query, generator=geosearch, prop=coordinates|description|extracts) as a list, nearest first.
@@ -257,6 +325,6 @@ function tr(lang, key, a, b) {
 // how old the list is, in words
 function age(lang, seconds) {
     if (seconds < 90) return tr(lang, "justNow")
-    if (seconds < 3600) return tr(lang, "minAgo", Math.round(seconds / 60))
-    return tr(lang, "hAgo", Math.round(seconds / 3600))
+    if (seconds < 3600) return tr(lang, "minAgo", whole(seconds / 60))
+    return tr(lang, "hAgo", whole(seconds / 3600))
 }

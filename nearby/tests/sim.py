@@ -543,7 +543,29 @@ def wrong_date(name, exe):
     return bad, repr(s[-1]['error']) if s else ''
 
 
+def maths(name, exe):
+    """what the screens found out about their engine reaches the log: every answer as the screens would send it, with
+    the square root as an engine that answers 0 would give it, and one place of a list. The simulator shows no screens,
+    so the commands are sent in their place."""
+    table = [(q, int(good)) for q, good in re.findall(r'^  \{ "(.*)", (-?\d+) \},$', (HERE / 'core/probe.c').read_text(encoding='utf-8'), re.M)]
+    sent = ' '.join(f'--signal {1 + i * 0.02:.2f},command,{100 + i},{0 if i == 10 else good}' for i, (_, good) in enumerate(table))
+    log = run(name, f'{sent} --signal 2.2,command,200,75047002 --signal 2.3,command,99,1 --exit-after 4', exe)
+    bad = faults(log, ['[maths] 00 Math.sin(0.001), asked first = 0.001000000 expected 0.001000000 ok',
+                       '[maths] 08 Math.cos(-0.4) = 0.921060994 expected 0.921060994 ok',
+                       '[maths] 10 Math.sqrt(2) = 0.000000000 expected 1.414213562 WRONG',
+                       '[maths] 17 Math.atan2(-1, -1) / 2 = -1.178097245 expected -1.178097245 ok',
+                       f"[maths] {len(table)} of {len(table)} questions answered, 1 WRONG: this engine's own arithmetic cannot be relied on",
+                       '[maths] place 1 of a list, over 5 km away: the 0.2.0 distance is 75 % of the shown one, its direction 47 degrees off'])
+    lines = [ln for ln in log.splitlines() if '[maths] ' in ln]
+    expect(bad, 'the lines about the engine', len(lines), len(table) >= 30 and len(lines) == len(table) + 2)
+    expect(bad, 'the lines that say ok', sum(ln.endswith(' ok') for ln in lines), sum(ln.endswith(' ok') for ln in lines) == len(table) - 1)
+    s = states(log)
+    expect(bad, 'the state after them', s[-1:], s and s[-1]['online'] is False and s[-1]['error'] == '')
+    return bad, f'{len(lines)} lines about the engine in the log'
+
+
 SCENES = {
+    'maths': maths,
     'a15': life('a15'), 'a9': life('a9'), 'no-hmi': no_hmi,
     'online-no-gps': online_no_gps, 'online-gps-offline': failing('offline', 'no connection'), 'online-gps-blocked': failing('blocked', '10013'), 'online-gps-unit': online_unit,
     'settings-kept': settings_kept,

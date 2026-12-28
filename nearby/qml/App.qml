@@ -4,6 +4,7 @@
 // and decides which screen is shown. The screens are loaded inside it and reach it by its id, `app`.
 import QtQuick 2.0
 import "Wiki.js" as Wiki
+import "Probe.js" as Probe
 
 Item {
     id: app
@@ -14,7 +15,7 @@ Item {
     property string stateJson: ""
     property string nearbyJson: ""
     signal fullScreenAsked()
-    signal command(int what, int value)    // see main.qml
+    signal command(int what, int value)    // see main.qml; 100 and above are for the log only (Probe.js)
 
     // ---- for the screens
     property var st: null                  // the last state that could be read; null until the first has come
@@ -93,6 +94,7 @@ Item {
         property real builtLat: 0
         property real builtLon: 0
         property real tries: 0             // st.tries when refresh was asked for
+        property int compared: 0           // lists whose first places were compared with the old formulas, for the log
     }
 
     // a text of the host as an object; null when it is not one
@@ -197,7 +199,27 @@ Item {
         unread = false
         nearby = n
         build()
+        compareLater.restart()             // not from inside the host's call that brought the answer
     }
+
+    // ---- for the log only: what this engine's own arithmetic gives (Probe.js). Nothing on the screen depends on it,
+    // and whatever goes wrong in it ends here.
+    function probe() {
+        try {
+            for (var i = 0; i < Probe.QUESTIONS.length; i++) command(100 + i, Probe.ask(i))
+        } catch (e) { }
+    }
+    // the first places of the first three lists of a run, by the formulas of 0.2.0 beside what is shown
+    function compare() {
+        try {
+            if (memo.compared >= 3 || items.length === 0) return
+            memo.compared++
+            var parts = Probe.compare(items, memo.builtLat, memo.builtLon)
+            for (var i = 0; i < parts.length; i++) command(200 + i, parts[i])
+        } catch (e) { }
+    }
+    Timer { interval: 2500; running: true; onTriggered: app.probe() }
+    Timer { id: compareLater; interval: 400; onTriggered: app.compare() }
 
     Timer { interval: 15000; running: app.st === null; onTriggered: app.silent = true }
     Timer { id: noticeTime; interval: 4000; onTriggered: app.notice = false }

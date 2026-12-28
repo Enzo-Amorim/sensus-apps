@@ -3,9 +3,12 @@
 An app for the Sensus head unit of Volvo's SPA and CMA cars: Wikipedia articles about the places around the car, nearest
 first, with distance and direction. It is meant to stand in for Volvo's own "Wikilocation" app, which no longer works.
 
-**Status: beta 0.2.0, never run in a car.** Everything below was checked on a PC, the program for the unit in an ARM
-simulator. Nobody has installed it on a head unit. Software that is not Volvo's can damage a head unit for good; a
-head unit is expensive. Read "What is proven" before you put it on yours.
+**Status: beta 0.2.1. Version 0.2.0 ran in one car and showed wrong distances; 0.2.1 has not run in any.** On
+27 December 2026 version 0.2.0 was installed from a Homebrew repository on a 2020 S60 with an IHU 3.2. It started, found
+the car, reached Wikipedia and listed the 19 real places around it, but most of them stood at "10 m N". Version 0.2.1
+works distances out another way and asks the unit's engine what went wrong; everything about 0.2.1 was checked on a PC
+and in an ARM simulator only. Software that is not Volvo's can damage a head unit for good; a head unit is expensive.
+Read "What is proven" before you put it on yours.
 
 ![The screens](docs/screens.png)
 
@@ -26,38 +29,85 @@ head unit is expensive. Read "What is proven" before you put it on yours.
 
 ## What is proven, and what is not
 
-| | Checked how | Result on 2026-12-27 |
+### Seen in a car
+
+One car, one evening: a 2020 S60 T8 with an IHU 3.2, version 0.2.0-beta, 27 December 2026.
+
+* **It installs from a Homebrew repository.** Homebrew 1.2.0 read the repository's index, fetched the zip and
+  installed it without a restart.
+* **A real unit starts it, and the program and the screens work together.** The list, the settings and the choice of
+  language were used on the unit's own Qt 5.1.
+* **The car's position comes through, latitude and longitude in the documented order.** The settings screen showed
+  where the car stood, to five decimal places, and the switch that exchanges the two numbers was not needed.
+* **HTTPS to Wikipedia works over a phone's hotspot.** The request went out through the unit's firewall, the answer
+  of pt.wikipedia.org was verified against the built-in roots, and the 19 places it listed were the ones a browser got
+  for the same request.
+* **The distances and directions were wrong.** 13 of the 19 places stood at "10 m" to the north, and a town 8.8 km to
+  the north-west stood at "6,6 km N", which is its north-south part alone. Wikipedia's answer held the right
+  coordinates for every place, and the position was right, so the fault was in what the screens worked out from the
+  two: version 0.2.0 did that with the engine's `Math.sin`, `cos`, `asin`, `sqrt` and `atan2`.
+
+### What 0.2.1 changes, and how sure that is
+
+**Why the car's engine gave those numbers is not known.** The working theory is that some of its built-in functions
+return wrong values (perhaps an answer kept from an earlier call). It is a theory until a log from a car is read.
+So 0.2.1 does two things:
+
+* **Nothing that is shown uses those functions any more.** `qml/Wiki.js` has its own square root, sine, cosine,
+  arcsine and angle, made of `+ - * /` and comparisons only, and its own pi and rounding. Removed from it: `Math.PI`
+  (two uses), `Math.sin` (five), `Math.cos` (six), `Math.asin`, `Math.sqrt`, `Math.atan2`, `Math.min`, `Math.max` (one
+  each) and `Math.round` (six, in distances, directions and ages). `tools/lint51.py` now refuses `Math.sin`, `cos`,
+  `tan`, `asin`, `acos`, `atan`, `atan2`, `sqrt`, `pow`, `exp`, `log` and `PI` in every file of `qml/` but `Probe.js`.
+  Still used, in layout only, where a wrong value would misplace something and not misinform: `Math.max` in
+  `main.qml`, `Full.qml`, `Tap.qml`, `Article.qml` and `Half.qml`, and `Math.min`, `Math.floor` and `Math.round` in
+  `Half.qml`. `toFixed` is still used for kilometres with one decimal and for the position in the settings; the car
+  showed the position correctly with it.
+* **It asks the engine.** About two and a half seconds after each start `qml/Probe.js` puts 39 fixed questions to the
+  engine (`Math.sin(0.001)` before and after `Math.sin(0)`, cosines of both signs, square roots, `asin`, `atan2`,
+  `Math.PI`, plain division, reading a decimal number from a text and from JSON, rounding, and the 0.2.0 formulas on
+  a fixed pair of positions that is nobody's). The logic writes one line of the log for each, for example
+  `[maths] 08 Math.cos(-0.4) = 0.921060994 expected 0.921060994 ok`, or `... WRONG`, and a last line with the count.
+  For the first three lists of a run it also says, for up to five places, how the 0.2.0 formulas compare with what
+  is shown: `[maths] place 1 of a list, 1 to 5 km away: the 0.2.0 distance is 0 % of the shown one, its direction
+  47 degrees off`. Those lines hold a percentage, an angle and one of three bands of distance: no position, no
+  distance in metres and no name. Nothing on the screen depends on any of it. The log is
+  `\HDD3\homebrew\logs\NearbyWiki\view.log`, which the app Logs to USB copies to a stick.
+
+Whether 0.2.1 shows right distances in a car is **not proven**: if the fault is somewhere other than those
+functions (in plain arithmetic, or in how the engine keeps numbers), the new code can be wrong in the same way. The
+log will say: the questions include plain arithmetic.
+
+### Checked on a PC
+
+| | Checked how | Result on 2026-12-28 |
 |---|---|---|
-| The logic (`core/`, C without a library: when to ask, reading the answer, settings) | `tests/test_core.py` on a PC, exact times; `tests/mutate-core.sh` breaks it nine ways and the tests notice each | see "Last run" |
+| The logic (`core/`, C without a library: when to ask, reading the answer, settings) | `tests/test_core.py` on a PC, exact times | see "Last run" |
+| The screens' own arithmetic and the questions to the engine | `tests/test_maths.py`, in the JavaScript engines of Qt 6 and Qt 5.15: 20 000 pairs of positions from 10 cm to 50 km apart and 4 000 anywhere on the globe against Python's own mathematics, the 19 places of Niterói, the date line, positions that are no numbers; the same again with every `Math` function of the engine made to answer 0 | distance within 0.0001 %, direction within 0.00001 degrees; see "Last run" |
+| That the tests can fail | `tests/mutate-core.sh` breaks the logic nine ways and the arithmetic and the questions fifteen ways; the tests notice each | 24 of 24 |
 | Damaged answers | `pc/fuzz.c`: 200 000 damaged answers under the address and undefined-behaviour sanitizers | no fault |
 | The screens (`qml/`) on the real logic | `tests/shots.py`: a walk through every screen, on Qt 6 and on Qt 5.15 | see "Last run" |
-| The program for the unit (`build/unit/nearby.exe`) | builds for the Cortex-A9; `ihu-check`, `ihu-a9-check`; `tests/sim.py` runs it in sensus-slint's ARM simulator. The scenes with an answer run a second build that differs only in its certificate roots (one made-up root), against a TLS server on the PC that plays Wikipedia | see "Last run" |
+| The program for the unit (`build/unit/nearby.exe`) | builds for the Cortex-A9; `ihu-check`, `ihu-a9-check`; `tests/sim.py` runs it in sensus-slint's ARM simulator, one scene of which shows the `[maths]` lines reaching the log. The scenes with an answer run a second build that differs only in its certificate roots | see "Last run" |
 | The package | `tests/test_package.py`; the manifest writer gives the Stopwatch's manifest byte for byte from the Stopwatch's settings | see "Last run" |
 
 Not proven, and only a car can say:
 
-1. **The program and the screens together.** The simulator stands in for the unit's Qt and loads no QML: it shows
-   what the program hands to `main.qml`. The screens ran on a PC's Qt with a host in Python. The two halves meet through
-   eight properties and two signals, which both sides' tests check, but they have run together nowhere, and the program
-   has never met the unit's real Qt and screen libraries.
-2. **That a unit starts it at all.** The tile host comes from sensus-slint; of that family only "Slint Showcase" is
-   reported to have run in one car with an IHU 3.2. The plain-QML host used here has not been reported from any car.
-3. **That your car installs packages.** Some IHU 3.2 cars refuse every USB package. See "Installing".
-4. **The car's position.** The interface was read out of the unit's files by others and has not been seen working in a
-   car. If the two numbers come the other way round, Settings has a switch that exchanges them. A unit without the
-   interface gets a screen that says so.
-5. **The way out to the internet.** The recipe (ask the unit for a stream, add a firewall rule for the time of one
-   request) is documented by another app from one IHU 3.2 car, for another host than Wikipedia's. The car must be online
-   through its own modem or Wi-Fi.
-6. **The real Wikipedia.** The workspace this was built in had no route to wikipedia.org. The request's parameters were
-   checked against MediaWiki's documentation; the answer's shape is the documented one; the 13 certificate roots are
-   among those a current Linux trusts, and have verified no real certificate yet. On a PC with internet,
-   `python3 tools/preview.py --live` tests the request and the answer (with Python's own TLS), and `make sim` there
-   tests the unit's TLS and roots: its scene `online-gps-unit` says "A REAL ANSWER" when it got one.
+1. **Version 0.2.1 itself.** No car has run it. What a car showed was 0.2.0.
+2. **Right distances and directions on a unit.** See above.
+3. **The questions to the engine on a unit.** `Probe.js` ran in the engines of Qt 6 and Qt 5.15, where every answer is
+   the expected one. It is written so that a question that fails is caught and said, but it has not met the unit's
+   engine.
+4. **More than one car, one evening.** The list, the settings and the language were used. An article was not reported
+   on, nor the place on the home screen, the lock while driving, a drive, a tunnel, the car's own modem, or a second
+   start after the unit slept.
+5. **That your car installs packages.** Some IHU 3.2 cars refuse every USB package, which is how Homebrew itself gets
+   onto a unit. See "Installing".
+6. **The real Wikipedia from the tests.** The workspace this was built in has no route to wikipedia.org, so no test
+   here has met it; the car did. On a PC with internet, `python3 tools/preview.py --live` tests the request and the
+   answer (with Python's own TLS), and `make sim` there tests the unit's TLS and roots.
 7. **IHU 3.0 and 3.1.** The program is built so that their processor can run it, and that is all. Homebrew's own
    notes report units of those generations restarting again and again with some versions. Do not try this there first.
-8. **The screens on the unit's Qt 5.1.** They use QtQuick 2.0 and ES5 only (`tools/lint51.py` checks) and pass on Qt 5.15,
-   which is nearer to 5.1 than Qt 6 is, but it is not 5.1.
+8. **The screens on every unit's Qt 5.1.** They use QtQuick 2.0 and ES5 only (`tools/lint51.py` checks) and showed on
+   one unit.
 
 ## Try it on a PC
 
@@ -90,30 +140,26 @@ needs `xvfb-run`, `pip install unicorn glfw` and `openssl`.
 
 ### Last run
 
-On 2026-12-27, from an empty `build/`, with `SLINT` set and `PY_QT5` given:
+On 2026-12-28, from an empty `build/`, with `SLINT` set, `PY_QT5` given and
+`CONTACT='https://github.com/Enzo-Amorim/sensus-apps'`:
 
     make test       tests/test_core.py   73 checks hold
+                    tests/test_maths.py  38 checks hold on Qt 6.12.1, and the same 38 on Qt 5.15.2
                     pc/fuzz              200 000 rounds, no fault
-                    tools/lint51.py      nothing found; its self-test finds all 207 constructs it knows
-                    tests/shots.py       52 checks hold on Qt 6.12.1, and the same 52 on Qt 5.15.2
-    make sim        ihu-check OK, ihu-a9-check OK (98 494 bytes of code)
-                    tests/sim.py         31 of 31 scenes pass; 0 of them reached the real Wikipedia
+                    tools/lint51.py      nothing found; its self-test finds all 219 constructs it knows
+                    tests/shots.py       55 checks hold on Qt 6.12.1, and the same 55 on Qt 5.15.2
+    make sim        ihu-check OK, ihu-a9-check OK (99 322 bytes of code)
+                    tests/sim.py         32 of 32 scenes pass; 0 of them reached the real Wikipedia
     make package    tools/package.py check: in order; tests/test_package.py: 25 tests OK
-    sh tests/mutate-core.sh              each of 9 deliberate faults in the logic makes checks fail
-
-What the simulator scenes cover: the start on a Cortex-A9 and a Cortex-A15, the handshake with the unit's screen, a
-unit without the handshake, no position service, a blocked and an absent network, the firewall rule for one program and
-for all (and that every session opened is closed again when its request ends), a full request over TLS 1.2 to a server on the PC that plays
-Wikipedia (a 159 kB answer is handed to `main.qml` as it was sent), an answer cut off, a wrong clock, settings kept over
-a restart, the mark on the disk, closing while a request is out, no memory, no disk, no second thread, no QML.
+    sh tests/mutate-core.sh              24 of 24 breakages noticed
 
 ## Installing
 
-Nothing here has been installed on a unit. What the community's documents say, and what this project makes:
+Version 0.2.0 was installed once, from a Homebrew repository, on one IHU 3.2 (see "Seen in a car"). The USB files below have not been tried. What the community's documents say, and what this project makes:
 
 * **Homebrew** (aaayd's app store on the unit) installs zips from a repository on GitHub. `make package` writes such a
   repository to `build/package/repo` (`spappstore.json` and `packages/`). Put that folder into a GitHub repository of
-  yours and add it in Homebrew. This is the route the Stopwatch of sensus-slint uses. It needs Homebrew on the unit
+  yours and add it in Homebrew. This is the route that worked in the car, and the one the Stopwatch of sensus-slint uses. It needs Homebrew on the unit
   first, which is installed from a USB stick; owners on the OpenIHU Discord report cars with an IHU 3.2 that refuse
   every USB package, and others that take Homebrew.
 * **USB stick.** `python3 tools/package.py usb build/package/nearby AA out.vbf --split` writes three `.vbf` files, one
@@ -129,7 +175,7 @@ The PackageID is `0x000000A7`. It is free among the apps I could see; ask in the
 
 ## What the program is written to do on a unit
 
-None of this has been seen on a unit; it is what the code does in the simulator.
+Most of this is what the code does in the simulator; "Seen in a car" says what one unit has shown.
 
 * **Network.** Only `pt.wikipedia.org`, `en.wikipedia.org` or `es.wikipedia.org`, port 443, TLS 1.2 by BearSSL with
   13 root certificates built in, and one name lookup before it. One request at a time. By itself it

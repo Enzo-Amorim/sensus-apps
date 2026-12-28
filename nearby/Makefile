@@ -7,7 +7,7 @@
 #   make sim       that program in the ARM simulator (needs the sensus-slint checkout, see tests/sim.py)
 #   make package   the package for the unit, checked (tools/package.py)
 #   make all       all of the above: what this project can check on a PC
-CORE := core/util.c core/geo.c core/http.c core/nearby.c
+CORE := core/util.c core/geo.c core/http.c core/probe.c core/nearby.c
 WARN := -std=c11 -Wall -Wextra -Wconversion -Wno-sign-conversion -Werror
 
 pc: build/pc/libnearby.so
@@ -25,6 +25,8 @@ test: pc fuzz
 	python3 tools/lint51.py --self-test
 	python3 tools/lint51.py
 	python3 tests/test_core.py
+	python3 tests/test_maths.py
+	$(if $(PY_QT5),$(PY_QT5) tests/test_maths.py,@echo "the screens' arithmetic was not tried on Qt 5: PY_QT5=/path/to/python with PySide2 does it")
 	python3 tests/shots.py
 	$(if $(PY_QT5),$(PY_QT5) tests/shots.py,@echo "the screens were not walked through on Qt 5: PY_QT5=/path/to/python with PySide2 does it")
 

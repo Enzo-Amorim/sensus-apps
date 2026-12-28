@@ -6,13 +6,13 @@
     {
       "id": "0x000000A7",
       "name": "Nearby",
-      "version": "0.2.0-beta",
-      "versionCode": 1,
-      "summary": "Beta. Ran on one car (2020 S60 T8): finds places, but distances are wrong in this version. Wikipedia articles about places around the car.",
+      "version": "0.2.1-beta",
+      "versionCode": 2,
+      "summary": "Beta. 0.2.0 ran on one car (2020 S60 T8) with wrong distances; 0.2.1 reworks the distance maths and has not run in a car yet. Wikipedia articles about places around the car.",
       "author": "Enzo Amorim",
-      "url": "packages/0x000000A7-0.2.0-beta.zip",
-      "size": 130082,
-      "sha256": "da02ebdd7df1ca08e0955c8f54638c42b4821cdc2fea9cb0448fab02dfcf8553",
+      "url": "packages/0x000000A7-0.2.1-beta.zip",
+      "size": 135368,
+      "sha256": "e176dc8311b0ad8eeeea0d8b05489a8c38f797f46af4876284f1b30e7c259019",
       "ihu": [
         "3.2"
       ]

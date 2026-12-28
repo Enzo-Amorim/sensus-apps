@@ -181,8 +181,12 @@ void nb_command(int what, int value)
       g.swap = value == 1;
       g.now.gps = g.now.gps == NB_GPS_FIX ? NB_GPS_ASKED : g.now.gps;     /* until the next beat brings it the other way round */
       break;
-    default:
+    default: {                             /* what the screens found out about their engine: said in the log, changes nothing */
+      char line[200];
+      if (nb_probe_line(what, value, line, sizeof line)) log_line(line);
+      if (nb_probe_sum(what, line, sizeof line)) log_line(line);
       return;
+    }
   }
   save();
   say_state();

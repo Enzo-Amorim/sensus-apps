@@ -180,6 +180,18 @@ def main():
     debug(gps="asked")
     check("while the position is awaited it says so", sc.until(lambda: sc.says("Waiting for the car's position")), sc.texts())
 
+    # ---- for the log: what the engine's own arithmetic gives, asked once, and the first places by the old formulas
+    with open(os.path.join(root, "nearby.log"), encoding="utf-8") as f:
+        maths = [ln for ln in f.read().splitlines() if ln.startswith("[maths]")]
+    asked = [ln for ln in maths if ln[8:10].isdigit() and ln[10] == " " and " questions answered, " not in ln]
+    check("the screens asked their engine its questions once, and on this PC every answer was the expected one",
+          len(asked) == host.core.c.nb_probe_count() and all(ln.endswith(" ok") for ln in asked) and sum(", 0 wrong: " in ln for ln in maths) == 1,
+          [ln for ln in maths if not ln.endswith(" ok")][:3])
+    places = [ln for ln in maths if ln.startswith("[maths] place ")]
+    check("the first places of at most three lists were compared with the old formulas: 100 % and 0 degrees here",
+          0 < len(places) <= 15 and all(ln.endswith("the 0.2.0 distance is 100 % of the shown one, its direction 0 degrees off") for ln in places), places[:2])
+    check("no line of that holds a coordinate", not any(re.search(r"\d\.\d{3,}", ln) for ln in places), places[:2])
+
     check("every tap of this walk found what it was to tap", not sc.missed, sc.missed[:3])
     check("the screens gave no warnings", not sc.warnings, sc.warnings[:6])
     check("answers framed in each of the three ways a server has were taken", min(host.read) >= 1, host.read)

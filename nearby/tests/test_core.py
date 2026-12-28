@@ -72,7 +72,7 @@ def main():
     check("first day: offline, English, 10 km, no position asked", s["online"] is False and s["lang"] == "en" and s["radius"] == 10000 and s["pos"]["state"] == "off", s)
     check("offline: nothing is asked of Wikipedia", u.core.request() is None and u.wait_request(30000) is None)
     check("offline: the car is not to be asked for its position", u.core.c.nb_wants_position() == 0)
-    check("the state names the version", s["version"] == "0.2.0-beta", s.get("version"))
+    check("the state names the version", s["version"] == "0.2.1-beta", s.get("version"))
     check("no list yet", u.nearby()["data"] is None)
 
     # ---- settings

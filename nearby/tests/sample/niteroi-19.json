@@ -1,0 +1,273 @@
+{
+ "batchcomplete": true,
+ "query": {
+  "pages": [
+   {
+    "pageid": 9000,
+    "ns": 0,
+    "title": "Niterói",
+    "coordinates": [
+     {
+      "lat": -22.88278,
+      "lon": -43.10389,
+      "primary": true,
+      "globe": "earth"
+     }
+    ],
+    "extract": ""
+   },
+   {
+    "pageid": 9001,
+    "ns": 0,
+    "title": "Museu de Arte Contemporânea de Niterói",
+    "coordinates": [
+     {
+      "lat": -22.9078167,
+      "lon": -43.1260722,
+      "primary": true,
+      "globe": "earth"
+     }
+    ],
+    "extract": ""
+   },
+   {
+    "pageid": 9002,
+    "ns": 0,
+    "title": "Maria Paula (bairro)",
+    "coordinates": [
+     {
+      "lat": -22.875,
+      "lon": -43.0375,
+      "primary": true,
+      "globe": "earth"
+     }
+    ],
+    "extract": ""
+   },
+   {
+    "pageid": 9003,
+    "ns": 0,
+    "title": "Fortaleza de Santa Cruz da Barra",
+    "coordinates": [
+     {
+      "lat": -22.93806,
+      "lon": -43.13472,
+      "primary": true,
+      "globe": "earth"
+     }
+    ],
+    "extract": ""
+   },
+   {
+    "pageid": 9004,
+    "ns": 0,
+    "title": "Estádio Caio Martins",
+    "coordinates": [
+     {
+      "lat": -22.90056,
+      "lon": -43.10583,
+      "primary": true,
+      "globe": "earth"
+     }
+    ],
+    "extract": ""
+   },
+   {
+    "pageid": 9005,
+    "ns": 0,
+    "title": "Itacoatiara (Niterói)",
+    "coordinates": [
+     {
+      "lat": -22.97388889,
+      "lon": -43.03333333,
+      "primary": true,
+      "globe": "earth"
+     }
+    ],
+    "extract": ""
+   },
+   {
+    "pageid": 9006,
+    "ns": 0,
+    "title": "Colégio Salesiano Santa Rosa",
+    "coordinates": [
+     {
+      "lat": -22.90139,
+      "lon": -43.09861,
+      "primary": true,
+      "globe": "earth"
+     }
+    ],
+    "extract": ""
+   },
+   {
+    "pageid": 9007,
+    "ns": 0,
+    "title": "Jurujuba",
+    "coordinates": [
+     {
+      "lat": -22.933,
+      "lon": -43.117,
+      "primary": true,
+      "globe": "earth"
+     }
+    ],
+    "extract": ""
+   },
+   {
+    "pageid": 9008,
+    "ns": 0,
+    "title": "Parque da Cidade de Niterói",
+    "coordinates": [
+     {
+      "lat": -22.92972,
+      "lon": -43.08778,
+      "primary": true,
+      "globe": "earth"
+     }
+    ],
+    "extract": ""
+   },
+   {
+    "pageid": 9009,
+    "ns": 0,
+    "title": "Mistério das máscaras de chumbo",
+    "coordinates": [
+     {
+      "lat": -22.890083,
+      "lon": -43.103917,
+      "primary": true,
+      "globe": "earth"
+     }
+    ],
+    "extract": ""
+   },
+   {
+    "pageid": 9010,
+    "ns": 0,
+    "title": "Praia de Itacoatiara",
+    "coordinates": [
+     {
+      "lat": -22.97578,
+      "lon": -43.03654,
+      "primary": true,
+      "globe": "earth"
+     }
+    ],
+    "extract": ""
+   },
+   {
+    "pageid": 9011,
+    "ns": 0,
+    "title": "Parque Poliesportivo da Concha Acústica",
+    "coordinates": [
+     {
+      "lat": -22.8974185,
+      "lon": -43.129068,
+      "primary": true,
+      "globe": "earth"
+     }
+    ],
+    "extract": ""
+   },
+   {
+    "pageid": 9012,
+    "ns": 0,
+    "title": "Praia Grande (Niterói)",
+    "coordinates": [
+     {
+      "lat": -22.89012222,
+      "lon": -43.12596389,
+      "primary": true,
+      "globe": "earth"
+     }
+    ],
+    "extract": ""
+   },
+   {
+    "pageid": 9013,
+    "ns": 0,
+    "title": "Hospital Marítimo de Santa Isabel",
+    "coordinates": [
+     {
+      "lat": -22.93411006,
+      "lon": -43.09949468,
+      "primary": true,
+      "globe": "earth"
+     }
+    ],
+    "extract": ""
+   },
+   {
+    "pageid": 9014,
+    "ns": 0,
+    "title": "Arena Niterói",
+    "coordinates": [
+     {
+      "lat": -22.896571,
+      "lon": -43.127986,
+      "primary": true,
+      "globe": "earth"
+     }
+    ],
+    "extract": ""
+   },
+   {
+    "pageid": 9015,
+    "ns": 0,
+    "title": "Fluminense Atlético Clube (Niterói)",
+    "coordinates": [
+     {
+      "lat": -22.8888679,
+      "lon": -43.1175947,
+      "primary": true,
+      "globe": "earth"
+     }
+    ],
+    "extract": ""
+   },
+   {
+    "pageid": 9016,
+    "ns": 0,
+    "title": "Clube dos Pioneiros",
+    "coordinates": [
+     {
+      "lat": -22.905241,
+      "lon": -43.0944328,
+      "primary": true,
+      "globe": "earth"
+     }
+    ],
+    "extract": ""
+   },
+   {
+    "pageid": 9017,
+    "ns": 0,
+    "title": "Arena Trops",
+    "coordinates": [
+     {
+      "lat": -22.91459,
+      "lon": -42.991967,
+      "primary": true,
+      "globe": "earth"
+     }
+    ],
+    "extract": ""
+   },
+   {
+    "pageid": 9018,
+    "ns": 0,
+    "title": "Cruzeiro Futebol Clube (Rio de Janeiro)",
+    "coordinates": [
+     {
+      "lat": -22.9052027,
+      "lon": -43.0551959,
+      "primary": true,
+      "globe": "earth"
+     }
+    ],
+    "extract": ""
+   }
+  ]
+ }
+}

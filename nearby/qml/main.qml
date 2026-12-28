@@ -22,6 +22,7 @@ Item {
     signal wantsFullScreen()
     signal command(int what, int value)    // 1 online (1) or offline (0); 2 language, an index of Wiki.LANGS; 3 distance in
                                            // metres; 4 refresh now; 5 exchange latitude and longitude (1 or 0)
+                                           // 100 to 138 and 200 to 204: what the engine's arithmetic gives, for the log
 
     property bool placed: placeWidth > 0 && placeHeight > 0       // until the host has said where, the app has all of it
 

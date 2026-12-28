@@ -101,3 +101,12 @@ legal advice.
       3.1 %  tools/package.py             most in aaayd_SPAppstore/tools/repo-tool.py
       2.2 %  qml/App.qml                  most in aaayd/sensusweather/qml/App.qml
     the other 16 own files: under 2 %
+
+## 0.2.1 (2026-12-28)
+
+New in this version and written here, from the mathematics and from what one car showed, with no other project's
+file open: `qml/Probe.js`, `core/probe.c`, `tests/test_maths.py`, the arithmetic in `qml/Wiki.js` (square root by
+Newton's steps, the series of the sine, the arcsine and the arctangent), the rule against the engine's own functions
+in `tools/lint51.py`, the scene `maths` in `tests/sim.py`, and `tests/sample/niteroi-19.json` (19 titles and
+coordinates as Wikipedia gave them: facts; no text of Wikipedia). `tests/similar.py` over the same checkouts as
+before finds each of them under 3 %; the files it finds above that are the ones named above, unchanged in standing.

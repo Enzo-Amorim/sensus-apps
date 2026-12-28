@@ -11,7 +11,7 @@ typedef unsigned short u16;
 typedef unsigned int u32;
 typedef int i32;
 
-#define NB_VERSION "0.2.0-beta"
+#define NB_VERSION "0.2.1-beta"
 #define NB_LIMIT 20                        /* places asked for: as many as come with a summary in one request */
 #define NB_ANSWER_MOST (400u * 1024u)      /* the longest answer of Wikipedia that is taken, with its head */
 
@@ -25,6 +25,7 @@ typedef struct {
 } nb_env;
 
 enum { NB_CMD_ONLINE = 1, NB_CMD_LANG, NB_CMD_RADIUS, NB_CMD_REFRESH, NB_CMD_SWAP };    /* what the screens ask for, with one number */
+enum { NB_CMD_MATHS = 100, NB_CMD_PLACES = 200 };      /* what the screens found out about their engine: lines for the log only (probe.c) */
 enum { NB_GPS_OFF, NB_GPS_ASKED, NB_GPS_FIX, NB_GPS_MISSING };
 
 typedef struct {
@@ -65,6 +66,10 @@ void nb_put_json(nb_text *t, const char *s);
 int nb_json_object(const char *s, u32 n, int *has_error);    /* 1: one JSON object and nothing else */
 /* ---- geo.c ---- */
 int nb_further(i32 lat1, i32 lon1, i32 lat2, i32 lon2, u32 metres);
+/* ---- probe.c ---- */
+int nb_probe_count(void);                                     /* how many questions the screens put to their engine */
+int nb_probe_line(int what, int value, char *line, u32 cap); /* 1: a line for the log about this command */
+int nb_probe_sum(int what, char *line, u32 cap);             /* 1: after the last question, how it went */
 /* ---- http.c ---- */
 /* The body of an answer with status 200, cut out of it in place: where it starts, and its length in *n. 0 with a few
  * words in *why when the answer is not a whole one. */

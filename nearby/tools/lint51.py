@@ -194,6 +194,12 @@ rule(ES, r"\bclass\s+[A-Za-z_$][\w$]*\s*(?:extends\b[^{]*)?\{", "class: ES6", ["
 family(ES, r"\bnew\s+(%s)\b", ["Map", "Set", "WeakMap", "WeakSet", "Promise", "Proxy"], "%s: ES6 (an object or a list)", "function f() { return new %s() }")
 family(ES, r"\b(%s)\s*[.(]", ["Symbol", "Reflect", "Promise", "BigInt"], "%s: ES6 or later", "function f() { return %s.x }")
 rule(ES, r"\bglobalThis\b", "globalThis: ES2020", "function f() { return globalThis }")
+# the engine's own arithmetic: in a car (IHU 3.2, 27 Dec 2026) distances worked out with it came out wrong, so what is
+# shown is worked out by Wiki.js's own functions; only Probe.js, which asks the engine for the log, may call these
+MATHS_WHAT = "Math.%s: the unit's engine is not trusted with it (Wiki.js: root, sine, cosine, arcsine, angle, PI); only Probe.js may"
+family(ES, r"\bMath\s*\.\s*(%s)\b", ["sin", "cos", "tan", "asin", "acos", "atan", "atan2", "sqrt", "pow", "exp", "log", "PI"],
+       MATHS_WHAT, "function f(a) { return Math.%s(a) }")
+MATHS_ALLOWED_IN = "Probe.js"
 rule(ES, r"\.includes\s*\(", "includes() of a text or a list: later than ES5 (indexOf(x) >= 0)", "function f(s) { return s.includes(1) }")
 family(ES, r"\.(%s)\s*\(", ["startsWith", "endsWith", "repeat", "padStart", "padEnd", "trimStart", "trimEnd", "codePointAt",
                            "normalize", "matchAll", "replaceAll", "at"],
@@ -363,7 +369,10 @@ def lint(folder=QML):
         with open(path, encoding="utf-8") as f:
             text = f.read()
         shown = os.path.relpath(path, HERE).replace(os.sep, "/")
-        out += ["%s:%d: %s" % (shown, line, what) for line, what in look(kind, text)]
+        found = look(kind, text)
+        if name == MATHS_ALLOWED_IN:
+            found = [(line, what) for line, what in found if not what.startswith("Math.")]
+        out += ["%s:%d: %s" % (shown, line, what) for line, what in found]
     return out
 
 
