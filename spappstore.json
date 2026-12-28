@@ -73,6 +73,20 @@
       "icon": "https://raw.githubusercontent.com/Enzo-Amorim/apex/4d32eac70d63a3cded964ec840bfe061e2d36a5b/assets/icon.png"
     },
     {
+      "id": "0x000000AB",
+      "name": "Ask the Car",
+      "version": "0.1.0-beta",
+      "versionCode": 1,
+      "summary": "Beta, not run in a car yet. A parked test: does the car answer when the centre screen asks for rpm, coolant and battery? Reads six values, changes nothing.",
+      "author": "Enzo",
+      "url": "packages/0x000000AB-0.1.0-beta.zip",
+      "size": 31310,
+      "sha256": "dd2b6cd380a4153c2c47ed9d10d8fe46008cf856b403516959a5fa66651f9ca1",
+      "ihu": [
+        "3.2"
+      ]
+    },
+    {
       "id": "0x000000B9",
       "name": "Lysview",
       "version": "2.0.2",

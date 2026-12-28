@@ -14,6 +14,7 @@ with the car parked.
 | Logs to USB | Copies the logs of the unit's homebrew apps, and what the unit wrote down about its last restarts, to a USB stick, so a crash can be read afterwards. Changes nothing on the unit | 0.2.0-beta | This version, with new screens and the unit's own records: not yet. 0.1.0 did, on a 2020 S60 T8 (IHU 3.2), 27 Dec 2026: it listed the logs and saved them to a stick |
 | Dash | A dashboard on the 12.3-inch driver display, in the place of the map, from Start until Stop: Sport (G, braking and acceleration, a 0-100 clock), Range, Trip and Compass, from what the unit tells its apps | 0.2.1-beta | This version: not yet. 0.2.0, a 20-second test, did, on a 2020 S60 T8 (IHU 3.2), parked, 28 Dec 2026: its picture was on the driver display and four runs ended cleanly. It is the riskiest app here: read [what to do before and after](dash/README.md) first |
 | Apex | CarPlay in full size on the centre screen, by cable, and behind the wheel what you choose: the iPhone's map, or our Sport, Track, Range, Trip and Compass pages | 0.1.1-beta | Not yet. Close Lysview and Dash before you open it, and read [its README](https://github.com/Enzo-Amorim/apex) first |
+| Ask the Car | A ten-second test for a parked car: does it answer when the centre screen asks for engine speed, coolant and hybrid battery? Reads six values, changes nothing | 0.1.0-beta | Not yet. Read [its README](car-ask/README.md) first: remote start may stay off until the next drive |
 
 ### Listed here, made by someone else
 

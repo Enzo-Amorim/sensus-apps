@@ -1,0 +1,43 @@
+# SPDX-License-Identifier: MIT
+# What nearby.exe takes from the unit's Qt 5.1 DLLs, for vendor/openihu-sdk/tools/ihu-cxximports.py: the names that
+# host/host.cpp leaves open (llvm-nm -u build/unit/host.o), as MSVC spells them, by the DLL that has the class.
+# A name that a unit's DLL lacks stops the program at its start: compare a new line with a unit's export list.
+@dll Qt5Core.dll
+??0QObject@@QAA@PAV0@@Z
+??0QVariant@@QAA@ABVQString@@@Z
+??0QVariant@@QAA@H@Z
+??1Connection@QMetaObject@@QAA@XZ
+??1QObject@@UAA@XZ
+??1QString@@QAA@XZ
+??1QUrl@@QAA@XZ
+??1QVariant@@QAA@XZ
+?childEvent@QObject@@MAAXPAVQChildEvent@@@Z
+?connect@QObject@@SA?AVConnection@QMetaObject@@PBV1@PBD01W4ConnectionType@Qt@@@Z
+?connectNotify@QObject@@MAAXABVQMetaMethod@@@Z
+?customEvent@QObject@@MAAXPAVQEvent@@@Z
+?disconnectNotify@QObject@@MAAXABVQMetaMethod@@@Z
+?event@QObject@@UAA_NPAVQEvent@@@Z
+?eventFilter@QObject@@UAA_NPAV1@PAVQEvent@@@Z
+?fromLocalFile@QUrl@@SA?AV1@ABVQString@@@Z
+?fromWCharArray@QString@@SA?AV1@PBGH@Z
+?qInstallMessageHandler@@YAP6AXW4QtMsgType@@ABVQMessageLogContext@@ABVQString@@@ZP6AX012@Z@Z
+?qt_metacall@QObject@@UAAHW4Call@QMetaObject@@HPAPAX@Z
+?qt_metacast@QObject@@UAAPAXPBD@Z
+?setProperty@QObject@@QAA_NPBDABVQVariant@@@Z
+?startTimer@QObject@@QAAHHW4TimerType@Qt@@@Z
+?staticMetaObject@QObject@@2UQMetaObject@@B
+?utf16@QString@@QBAPBGXZ
+@dll Qt5Gui.dll
+??0QColor@@QAA@W4GlobalColor@Qt@@@Z
+??0QGuiApplication@@QAA@AAHPAPADH@Z
+?exec@QGuiApplication@@SAHXZ
+?hide@QWindow@@QAAXXZ
+?requestActivate@QWindow@@QAAXXZ
+?resize@QWindow@@QAAXHH@Z
+?show@QWindow@@QAAXXZ
+@dll Qt5Quick.dll
+??0QQuickView@@QAA@PAVQWindow@@@Z
+?rootObject@QQuickView@@QBAPAVQQuickItem@@XZ
+?setColor@QQuickWindow@@QAAXABVQColor@@@Z
+?setResizeMode@QQuickView@@QAAXW4ResizeMode@1@@Z
+?setSource@QQuickView@@QAAXABVQUrl@@@Z
