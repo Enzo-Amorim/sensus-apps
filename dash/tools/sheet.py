@@ -5,6 +5,7 @@ six pictures for the driver display as the painter draws them on a PC (tools/das
 of them is a photo of a car.
 
     make pc && python3 tests/shots.py && python3 tools/sheet.py [also-to.png]        needs: pip install pillow"""
+import math
 import os
 import sys
 
@@ -16,38 +17,40 @@ import dash as D  # noqa: E402
 
 SHOTS = os.path.join(HERE, "build", "shots")
 PAD, CAP = 20, 30
-PANEL = [("1-rest", "Control panel: before Start"), ("3-drawing", "while a test draws"), ("4-done", "after a clean test"), ("6-locked", "after a run that did not end")]
-TILES = [("10-tile-rest", "On the home screen"), ("11-tile-drawing", "while a test draws")]
+PANEL = [("1-rest", "Control panel: before Start"), ("3-drawing", "while it is shown"), ("4-done", "after Stop"), ("6-locked", "after a run that did not end")]
+TILES = [("10-tile-rest", "On the home screen"), ("11-tile-drawing", "while it is shown")]
+
+
+def drive(page, seconds, speed, course, news=None):
+    """a page on a drive: speed and direction twice a second, as the car tells them, and the position once a second"""
+    d = D.Dash()
+    d.beat()
+    d.command(D.CMD_PAGE, page)
+    if news: d.news(**news)
+    c = 300.0
+    for k in range(2 * seconds):
+        v, bend = speed(k // 2), course(k // 2)
+        a = math.radians(c)
+        d.pos[0] += v / 2 * math.cos(a) / 111195.0
+        d.pos[1] += v / 2 * math.sin(a) / (111195.0 * math.cos(math.radians(d.pos[0])))
+        d.clock += .5
+        d.fix = d.clock
+        d.beat()
+        d.c.dash_motion(d.ticks, round(v * 3.6) / 3.6, round(c % 360, 1) % 360)
+        for _ in range(5): d.ticks += 100; d.frame()
+        c += bend / 2
+    return D.picture(d)
 
 
 def pages():
-    d = D.Dash()
-    d.beat()
-    course = d.drive(20, 16, 300, frames=10)
-    course = d.drive(12, 16, course, turn=2.3, frames=10)
-    d.command(D.CMD_PAGE, D.PAGE_FRAME)
-    frame = D.picture(d)
-    d.command(D.CMD_PAGE, D.PAGE_COMPASS)
-    compass = D.picture(d)
-    d.drive(120, 22, course, turn=0.1, climb=0.2)
-    d.command(D.CMD_PAGE, D.PAGE_TRIP)
-    return [("Driver display, 640 x 480: the calibration frame (the first test)", frame), ("compass", compass), ("trip", D.picture(d)),
-            ("sport, made-up drive: grip", sport(D.PAGE_SPORT, 17400)), ("range or battery", sport(D.PAGE_RANGE, 24000)),
-            ("status", sport(D.PAGE_STATUS, 20000))]
-
-
-def sport(page, ms):
-    """one of the sport pages, so long after it came up, on demo.c's made-up drive"""
-    d = D.Dash()
-    d.beat()
-    d.command(D.CMD_DEMO, 1)
-    d.command(D.CMD_PAGE, page)
-    begun = d.ticks
-    d.frame()
-    while d.ticks - begun < ms:
-        d.ticks += 125
-        d.frame()
-    return D.picture(d)
+    """what 0.2.1 shows with what a car tells it; no number here comes from a car"""
+    steady = lambda k: 14 + 9 * ((k // 40) % 3)
+    known = dict(range_km=412)
+    return [("Sport: a bend to the right", drive(D.PAGE_SPORT, 26, lambda k: 21, lambda k: 11 if k > 18 else 0)),
+            ("Sport: pulling away, the clock runs", drive(D.PAGE_SPORT, 12, lambda k: max(0, k - 5) * 3.6, lambda k: 0)),
+            ("Sport: braking", drive(D.PAGE_SPORT, 20, lambda k: 30 if k < 16 else max(0, 30 - (k - 16) * 5), lambda k: 0)),
+            ("Range, and how fast it went", drive(D.PAGE_RANGE, 420, steady, lambda k: 0, known)),
+            ("Trip", drive(D.PAGE_TRIP, 420, steady, lambda k: .2, known)), ("Compass", drive(D.PAGE_COMPASS, 30, lambda k: 16, lambda k: 2))]
 
 
 def main():
@@ -72,11 +75,11 @@ def main():
     y = PAD + CAP + h + PAD
     for i, (name, words) in enumerate(TILES):
         put(Image.open(os.path.join(SHOTS, name + ".png")), (w, t), PAD + i * (w + PAD), y, words)
-    draw.text((PAD + 2 * (w + PAD), y + CAP + 20), "Dash 0.2.0-beta: a parked test of the driver display.\nPictures from a PC. Never run in a car.", fill="#e3b341", font=font, spacing=8)
+    draw.text((PAD + 2 * (w + PAD), y + CAP + 20), "Dash 0.2.1-beta. Pictures from a PC with a made-up drive.\nThis version has not run in a car yet.", fill="#e3b341", font=font, spacing=8)
     y += CAP + t + PAD
     for i, (words, im) in enumerate(drawn):
         put(im, (pw, ph), PAD + i % 3 * (pw + PAD), y + i // 3 * (CAP + ph + PAD), words)
-    draw.text((PAD, y + 2 * (CAP + ph) + PAD + 10), "What the driver display really shows of these pictures, and whether it shows them at all, is what the test is for.", fill="#aab6c2", font=font)
+    draw.text((PAD, y + 2 * (CAP + ph) + PAD + 10), "The round dials of the car hide the left and the right edge of these pictures. The pages keep clear of what was hidden in one car.", fill="#aab6c2", font=font)
     outs = [os.path.join(HERE, "docs", "screens.png")] + sys.argv[1:]
     for out in outs:
         sheet.save(out)

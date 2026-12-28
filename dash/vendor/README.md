@@ -59,6 +59,6 @@ To see that nothing differs: `diff -r <checkout>/apps/slint-showcase/host vendor
 
 ## Written for this project
 
-* `host/glue.c`, `host/glue.h`, `host/gfx_unit.h`: this project's own, MIT.
+* `host/glue.c`, `host/glue.h`, `host/gfx_unit.h`, `host/car.c`, `host/car.h`: this project's own, MIT.
 * `host/qt.imports`: the names that `host/host.cpp` leaves open, read from the compiled object. sensus-slint's file of that
   name has no SPDX line, which puts it under that repository's GPL; this one was written anew.

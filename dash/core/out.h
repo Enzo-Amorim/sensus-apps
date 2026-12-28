@@ -12,7 +12,8 @@
 #pragma once
 #include "canvas.h"
 
-enum { OUT_W = 640, OUT_H = 480, OUT_BEFORE_MS = 1000, OUT_AFTER_MS = 1000, OUT_FRAME_MS = 125, OUT_WIPES = 3 };
+enum { OUT_W = 640, OUT_H = 480, OUT_BEFORE_MS = 1000, OUT_AFTER_MS = 1000, OUT_FRAME_MS = 80, OUT_LOOK_MS = 20, OUT_WIPES = 3, OUT_SETTLE_MS = 60,
+       OUT_REPORTS = 10, OUT_REPORT_MS = 60000 };     /* the log: a line a second for the first ten, then one a minute */
 
 /* where a run is; a failed one says at which of these it failed */
 enum { OUT_IDLE, OUT_LIBRARY, OUT_SURFACE, OUT_WATCH, OUT_DISPLAY, OUT_CONFIG, OUT_CONTEXT, OUT_WINDOW, OUT_CURRENT,
@@ -34,6 +35,8 @@ typedef struct {
   int (*library)(void *u);                               /* GraphicsLib.dll with NGFX_GetSurfaceInfo and NGFX_Show */
   void (*info)(void *u, out_info *i);                    /* NGFX_GetSurfaceInfo(0, 1, i) */
   void (*show)(void *u);                                 /* NGFX_Show(1) */
+  /* CeSafeCopyMemory: n bytes of a buffer of the layer, at the address that info gave; 0 if they cannot be read */
+  int (*read)(void *u, u32 from, u8 *to, u32 n);
 
   void *(*display)(void *u);                             /* eglGetDisplay, eglInitialize */
   void *(*config)(void *u, void *d);                     /* eglChooseConfig: 8 bits each of red, green, blue, alpha; a window; OpenGL ES 2 */
@@ -73,15 +76,17 @@ typedef struct {
   volatile int released;       /* 1: all that was taken was given back; 0 after a run only if giving back failed too */
   volatile int plain;          /* 1: no texture could be had, the frame of boxes is shown instead */
   volatile int frames, seen;   /* frames given, and how many of them were found on display afterwards */
-  volatile int left_s;         /* seconds to go */
+  volatile int drawn_s;        /* seconds of drawing so far */
+  volatile int others;         /* how often somebody else's picture was found on display while we drew: the navigation, when its map moves */
   volatile int w, h;           /* the layer's size as the unit gave it */
   volatile u32 error;          /* the unit's number for what failed, 0 if it gave none */
   volatile int failed_step;    /* the OUT_ step at which it failed; 0 if it did not */
   volatile int before, after;  /* how often the picture changed without us, before and after */
   volatile u32 slowest_swap, slowest_paint;
-  volatile int unwiped;                  /* 1: frames were given and the wiping failed: our picture may still be on the layer */
+  volatile int unwiped;        /* 1: frames were given and the wiping failed: our picture may still be on the layer */
+  volatile int restored;       /* 1: what was on the layer before us is there again; 0: it was left see-through, as before 0.2.1 */
 } out_ctl;
 
-/* limit_ms: after that long of drawing it ends by itself. Gives the OUT_ result, which is in ctl->result too. */
+/* limit_ms: after that long of drawing it ends by itself; 0: only when it is asked to. Gives the OUT_ result, which is in ctl->result too. */
 int out_run(const out_gfx *g, void *u, out_ctl *ctl, u32 limit_ms);
 const char *out_step_name(int step);

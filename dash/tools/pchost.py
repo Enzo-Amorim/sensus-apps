@@ -4,8 +4,8 @@
 
 On the unit host/host.cpp shows qml/main.qml, and host/glue.c puts the rules (core/run.c) between the panel and the
 run on the driver display. This file does the same on a PC with the SAME rules, built as build/pc/libdash.so
-(`make pc`). The run itself is played here: a start goes through the steps, counts frames eight to a second and ends
-as the options say. So the panel is shown what the C code that goes into the car tells it; what a real driver
+(`make pc`). The run itself is played here: a start goes through the steps, counts a frame every 80 ms and goes on
+until it is asked to stop, or as the options say. So the panel is shown what the C code that goes into the car tells it; what a real driver
 display answers is not in here at all.
 
     PcHost(options()).attach(root)      # root: the root object of qml/main.qml in a QQuickView
@@ -22,27 +22,28 @@ import test_core as T  # noqa: E402     the same structures and the same library
 
 BEFORE_MS = 1500                        # watching the layer and taking it, before the first frame
 AFTER_MS = 1500                         # wiping, giving back and watching again
+FRAME_MS = 80                           # a picture about twelve times a second
 
 
 class PcHost:
     def __init__(self, o=None):
         o = o or options([])
         self.o = o
-        self.mark = bool(o.locked)
+        self.mark = 2 if o.cut else 1 if o.locked else 0      # 0 none, 1 begun, 2 went well
         self.st = T.Ctl()
         self.ticks, self.shown, self.auto = 5000, True, not o.still
         self.begun, self.limit, self.asked, self.ending = None, 0, False, None
         self.root, self.said, self.lines, self.pages, self.sent = None, None, [], [], []
         F = dict(T.Env._fields_)
-        self.env = T.Env(F["log"](lambda line: self.lines.append(line.decode())), F["mark_there"](lambda: int(self.mark)),
+        self.env = T.Env(F["log"](lambda line: self.lines.append(line.decode())), F["mark_there"](lambda: self.mark),
                          F["mark_set"](self.mark_set), F["mark_clear"](self.mark_clear), F["out_start"](self.start),
                          F["out_stop"](self.stop), F["out_status"](lambda to: C.memmove(to, C.byref(self.st), C.sizeof(T.Ctl)) and None),
                          F["page"](lambda page: self.pages.append(page)))
         T.LIB.run_init(C.byref(self.env))
 
     # ---- the played unit
-    def mark_set(self): self.mark = True; return 1
-    def mark_clear(self): self.mark = False; return 1
+    def mark_set(self, mark): self.mark = mark; return 1
+    def mark_clear(self): self.mark = 0; return 1
 
     def start(self, limit):
         if self.o.no_start: return 0
@@ -62,6 +63,7 @@ class PcHost:
                 st.busy, st.result, st.step = 0, self.ending[1], T.S["watch-after"]
                 st.released = 0 if o.keeps else 1
                 st.unwiped = 1 if o.unwiped else 0
+                st.restored = 1 if st.frames and st.result != T.FAILED and not o.unrestored else 0
             return
         if t < BEFORE_MS:
             st.step = T.S["watch"] if t < 1000 else T.S["window"]
@@ -73,13 +75,13 @@ class PcHost:
             return self.play()
         drawn = t - BEFORE_MS
         st.step, st.w, st.h, st.plain = T.S["draw"], T.W, T.H, 1 if o.plain else 0
-        st.frames = min(drawn, self.limit) // 125
+        st.frames = drawn // FRAME_MS
         st.seen = max(0, st.frames - 1)
-        st.left_s = max(0, (self.limit - drawn + 999) // 1000)
-        st.slowest_swap, st.slowest_paint, st.before = 17, 6, 3 if o.shared else 0
-        if drawn >= self.limit or self.asked:
+        st.drawn_s = drawn // 1000
+        st.slowest_swap, st.slowest_paint, st.others = 17, 6, 3 if o.shared else 0
+        if self.asked:
             st.step = T.S["wipe"]
-            self.ending = (self.ticks, T.STOPPED if self.asked and drawn < self.limit else T.DONE)
+            self.ending = (self.ticks, T.STOPPED)
 
     # ---- the host
     def attach(self, root):
@@ -104,7 +106,7 @@ class PcHost:
         for _ in range(int(round(seconds * 2))):
             self.ticks += 500
             self.play()
-            T.LIB.run_beat(self.ticks, int(self.shown))
+            T.LIB.run_beat(self.ticks)
         self.push()
 
     def beat(self):                         # the window's own clock, twice a second; the tests keep it still
@@ -116,10 +118,12 @@ class PcHost:
 def options(argv=None):
     p = argparse.ArgumentParser(description="The host of the control panel on a PC.")
     p.add_argument("--locked", action="store_true", help="the mark of a run that did not end is on the unit")
+    p.add_argument("--cut", action="store_true", help="the mark of a run that had gone well is on the unit: it was cut off")
     p.add_argument("--fails", default="", help="the run fails at this step: context, window, current, show, draw ...")
     p.add_argument("--keeps", action="store_true", help="the run cannot give back what it took")
     p.add_argument("--unwiped", action="store_true", help="the picture cannot be wiped at the end")
-    p.add_argument("--shared", action="store_true", help="something else draws on the layer too")
+    p.add_argument("--shared", action="store_true", help="the car's own map draws over ours")
+    p.add_argument("--unrestored", action="store_true", help="the car's map cannot be put back at the end")
     p.add_argument("--hangs", action="store_true", help="the run stops answering")
     p.add_argument("--plain", action="store_true", help="the picture cannot be loaded: plain frames")
     p.add_argument("--no-start", action="store_true", help="the run cannot be begun")

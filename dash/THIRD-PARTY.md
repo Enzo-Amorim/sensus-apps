@@ -11,10 +11,17 @@ contributors. This file lists what comes from others, in the package and in the 
 | Reading the car's position and clock, from sensus-slint | AYastrebov, `apps/slint-showcase/host/net/net.c` at commit `4fe9b8f` | MIT | inside `dash.exe`: `host/gps.c`, those parts of that file unchanged but for the log's prefix | the head of `host/gps.c`; text 2 below |
 | The letters: Inter | The Inter Project Authors, https://github.com/rsms/inter | SIL Open Font License 1.1 | inside `dash.exe`, as pictures of the letters in three sizes (`core/font_data.c`, written by `tools/make-font.py`). The font file itself is not in the package or the source | text 3 below |
 | The letters of the sport pages: Noto Serif Display | Google, https://github.com/google/fonts | SIL Open Font License 1.1 | inside `dash.exe`, as pictures of the letters in three sizes (`core/font_sport.c`, written by `tools/make-font.py`). The font file itself is not in the package or the source | text 3 below |
-| The kanji of the sport pages: Noto Serif JP | Adobe and Google, https://github.com/google/fonts | SIL Open Font License 1.1 | inside `dash.exe`, as pictures of 19 different characters in three sizes (`core/font_sport.c`). The font file itself is not in the package or the source | text 3 below |
+| The kanji of the sport pages: Noto Serif JP | Adobe and Google, https://github.com/google/fonts | SIL Open Font License 1.1 | inside `dash.exe`, as pictures of 15 different characters in two sizes (`core/font_sport.c`). The font file itself is not in the package or the source | text 3 below |
 | The small letters of the sport pages: Barlow Condensed SemiBold | The Barlow Project Authors, https://github.com/jpt/barlow, taken from https://github.com/google/fonts | SIL Open Font License 1.1 | inside `dash.exe`, as pictures of the letters in two sizes (`core/font_sport.c`). The font file itself is not in the package or the source | text 3 below |
 
 `vendor/README.md` says file by file what was taken and what was changed.
+
+## Written here, from facts
+
+* `host/car.c` and `host/car.h` (speed, direction and range) are this project's own, MIT. They were written from the
+  exported names and the layouts read in the unit's own library. Lysview (GPL 2.0) uses two of the same functions and
+  was read for facts only. Nothing of it was copied.
+* `put_back` in `core/out.c`, which puts the old picture back on the driver display, is this project's own.
 
 ## Used, not included
 
@@ -31,7 +38,7 @@ contributors. This file lists what comes from others, in the package and in the 
   is surface 1 of `GraphicsLib.dll`, 640 x 480, with two buffers, and that an EGL window surface can be made on it.
 * **The authors of Android Auto+ and of Lysview** (GPL), for what their documents and messages report of drawing on
   that display in cars: that it has run for minutes, that it once restarted the head unit, and that it can freeze.
-  Those reports are why this app is a test of 20 seconds with a lock. No code of either is here, and none was copied.
+  Those reports are why this app has a lock. No code of either is here, and none was copied.
 * **aaayd**, for the documentation of SPAppstore (Homebrew): the manifest, the repository format, Install from USB.
 * **sls13n**, for sensus-sdk, https://github.com/sls13n/sensus-sdk: the handshake between a tile and the unit's
   screen, as the adapted host says at its top. No code of it is in this app.

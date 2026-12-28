@@ -59,5 +59,7 @@ void demo_car(u32 ms, dash_car *o)
   o->tyres = 0;
   o->trip_km = 12.4f + d.trip / 1000;
   o->average = 47;
+  o->top = 128;
+  o->moving_s = 2580 + at / 1000;
   o->heading = 300 + (at < 15000 ? 0 : at < 20000 ? (float)(at - 15000) * 0.016f : at < 25600 ? 80 : at < 30400 ? 80 - (float)(at - 25600) * 0.02f : -16);
 }

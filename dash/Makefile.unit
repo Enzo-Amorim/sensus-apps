@@ -48,7 +48,7 @@ endif
 
 # ---- what the program is made of
 CORE_OBJS := $(patsubst %.c,$(B)/obj/%.o,$(sort $(wildcard core/*.c)))
-OBJS      := $(B)/obj/host/host.o $(B)/obj/host/glue.o $(B)/obj/host/gfx_unit.o $(B)/obj/host/gps.o \
+OBJS      := $(B)/obj/host/host.o $(B)/obj/host/glue.o $(B)/obj/host/gfx_unit.o $(B)/obj/host/gps.o $(B)/obj/host/car.o \
              $(addprefix $(B)/obj/vendor/sensus-slint/host/,log.o crash.o rt64.o) \
              $(addprefix $(B)/obj/vendor/openihu-sdk/crt/,crt0.o ihulib.o entry.o) $(CORE_OBJS)
 QT_LIBS   := $(B)/lib/libihu_qt.a $(B)/lib/Qt5Core.lib $(B)/lib/Qt5Gui.lib $(B)/lib/Qt5Quick.lib
@@ -88,7 +88,7 @@ $(B)/obj/%.o: %.s
 $(B)/obj/host/host.o: EXTRA := -std=c++17 -fno-exceptions -fno-rtti -fno-threadsafe-statics -Ihost -Ivendor/sensus-slint/host \
                                -DVERSION=$(call sh,L"$(VERSION)") -DTILE_NAME=$(call sh,L"$(TILE_NAME)")
 $(B)/obj/host/host.o: app.conf core/run.h
-$(B)/obj/host/glue.o $(B)/obj/host/gfx_unit.o $(B)/obj/host/gps.o: EXTRA := -std=c11 -Ihost -Icore -Ivendor/sensus-slint/host
+$(B)/obj/host/glue.o $(B)/obj/host/gfx_unit.o $(B)/obj/host/gps.o $(B)/obj/host/car.o: EXTRA := -std=c11 -Ihost -Icore -Ivendor/sensus-slint/host
 $(CORE_OBJS): EXTRA := -std=c11
 $(OBJS): Makefile.unit $(IHU_SDK)/sdk.mk
 

@@ -18,7 +18,7 @@ typedef struct {
 typedef struct { u16 code; u8 w, h; i8 left, top; u8 advance; u32 at; } cv_glyph;
 typedef struct { const cv_glyph *glyphs; u16 count; const u8 *bits; u8 size, ascent, descent, digit; } cv_font;
 extern const cv_font FONT_S, FONT_M, FONT_L, FONT_XL;
-extern const cv_font SPORT_SANS, SPORT_SANS_M, SPORT_SERIF, SPORT_SERIF_M, SPORT_GEAR, SPORT_KANJI, SPORT_KANJI_M, SPORT_KANJI_L;     /* each has only the letters that sport.c needs */
+extern const cv_font SPORT_SANS, SPORT_SANS_M, SPORT_SERIF, SPORT_SERIF_M, SPORT_GEAR, SPORT_KANJI, SPORT_KANJI_L;     /* each has only the letters that sport.c needs */
 
 /* Colours are 0xAARRGGBB. Angles are degrees, clockwise, 0 at the top, as on a compass. */
 enum { CV_LEFT, CV_CENTRE, CV_RIGHT };
@@ -46,4 +46,7 @@ float m_cos(float degrees);
 float m_sqrt(float v);
 float m_atan2(float y, float x);          /* degrees, -180..180 */
 float m_abs(float v);
+/* How long ago it was. What the car tells is stamped on another thread than the one that paints, so a stamp can lie a
+ * moment after the picture's own: that is 0, and not the 49 days that the difference of two u32 would give. */
+static inline u32 since(u32 now, u32 then) { i32 d = (i32)(now - then); return d > 0 ? (u32)d : 0; }
 int m_round(float v);

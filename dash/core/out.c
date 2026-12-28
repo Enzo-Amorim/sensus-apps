@@ -100,29 +100,103 @@ static void boxes(run *r)
   r->g->box(r->u, 180, OUT_H / 2 - 1, OUT_W - 360, 2, 0xffffff);
 }
 
+/* ---- the picture that was there before us, put back at the end ----
+ * The navigation draws its map only when the map moves: a layer that is wiped while the car stands stays black. So the
+ * buffer on display is copied before anything is taken. In which order the unit keeps the colours of a point, and
+ * whether its rows go down or up, is not assumed: at the end a nearly black picture with three known fields is shown
+ * first and looked up in the same memory. If it is not found there just as it was drawn, nothing is put back. */
+enum { BYTES = OUT_W * OUT_H * 4, FIELD = 80, FIELD_Y = 80, FAINT = 16 };
+static u8 kept[BYTES], work[BYTES];
+static const int FIELD_X[3] = { 80, 240, 400 };           /* red, green, blue */
+
+static void fields(u8 *px)
+{
+  int i, k, x, y;
+  for (i = 0; i < BYTES; i++) px[i] = (i & 3) == 3 ? 255 : 0;
+  for (k = 0; k < 3; k++) for (y = FIELD_Y; y < FIELD_Y + FIELD; y++) for (x = FIELD_X[k]; x < FIELD_X[k] + FIELD; x++) px[(y * OUT_W + x) * 4 + k] = FAINT;
+}
+/* is the memory the picture of fields(), with its bytes in this order and its rows this way round? */
+static int fits(const u8 *mem, const int *order, int up)
+{
+  int x, y, k;
+  for (y = 4; y < OUT_H; y += 8) for (x = 4; x < OUT_W; x += 8) {
+    const u8 *p = mem + ((up ? OUT_H - 1 - y : y) * OUT_W + x) * 4;
+    for (k = 0; k < 3; k++) {
+      int lit = y >= FIELD_Y && y < FIELD_Y + FIELD && x >= FIELD_X[k] && x < FIELD_X[k] + FIELD, v = p[order[k]];
+      if (lit ? v < FAINT - 4 || v > FAINT + 4 : v > 4) return 0;
+    }
+    if (p[order[3]] < 251) return 0;
+  }
+  return 1;
+}
+static int learn(const u8 *mem, int *order, int *up)
+{
+  static const u8 ORDERS[4][4] = { { 0, 1, 2, 3 }, { 2, 1, 0, 3 }, { 1, 2, 3, 0 }, { 3, 2, 1, 0 } };      /* where red, green, blue and alpha lie */
+  int o, k;
+  for (o = 0; o < 4; o++) for (*up = 0; *up < 2; ++*up) {
+    for (k = 0; k < 4; k++) order[k] = ORDERS[o][k];
+    if (fits(mem, order, *up)) return 1;
+  }
+  return 0;
+}
+static int give(run *r, void *d, void *s, const u8 *px)      /* into both buffers, and once more in case a frame was lost */
+{
+  int k;
+  r->g->upload(r->u, OUT_W, OUT_H, px);
+  for (k = 0; k < OUT_WIPES; k++) { r->g->draw(r->u); if (!gl_ok(r, "putting the picture back") || !r->g->swap(r->u, d, s)) return 0; }
+  return 1;
+}
+/* 1: what was there before is on the layer again */
+static int put_back(run *r, void *d, void *s)
+{
+  const out_gfx *g = r->g;
+  out_info i = { 0, 0, 0, 0, 0, 0 };
+  int order[4], up = 0, k, x, y;
+  fields(work);
+  if (!give(r, d, s, work)) return 0;
+  g->finish(r->u);
+  g->sleep(r->u, OUT_SETTLE_MS);
+  g->info(r->u, &i);
+  if (!is_ours(&i)) return 0;
+  if (!(g->read(r->u, i.shown, work, BYTES) && learn(work, order, &up)) && !(g->read(r->u, i.back, work, BYTES) && learn(work, order, &up))) {
+    say(r, "our own picture was not found in the layer's memory: the map is not put back");
+    return 0;
+  }
+  for (y = 0; y < OUT_H; y++) for (x = 0; x < OUT_W; x++) {
+    const u8 *from = kept + ((up ? OUT_H - 1 - y : y) * OUT_W + x) * 4;
+    u8 *to = work + (y * OUT_W + x) * 4;
+    for (k = 0; k < 4; k++) to[k] = from[order[k]];
+  }
+  return give(r, d, s, work);
+}
+
 /* 1: went to its end or was asked to stop; 0: something failed */
 static int draw(run *r, void *d, void *s, u32 tex, u32 limit_ms)
 {
   const out_gfx *g = r->g;
   out_ctl *c = r->ctl;
   out_info i = { 0, 0, 0, 0, 0, 0 };
-  u32 begin = g->ticks(r->u), next = begin, was = 0, serial = 0, last = 0, second = 0, in_second = 0, paint_ms = 0, swap_ms = 0;
-  int good = 1, loaded = 0;
+  u32 begin = g->ticks(r->u), next = begin, was = 0, ours = 0, serial = 0, last = 0, told = 0, told_at = 0, since = 0, paint_ms = 0, swap_ms = 0;
+  int good = 1, loaded = 0, others = 0, again = 0, looks;
   line l;
   while (!c->stop) {
     u32 now = g->ticks(r->u), t = now - begin, a, b;
     const u8 *px;
-    if (t >= limit_ms) break;
-    c->left_s = (int)((limit_ms - t + 999) / 1000);
+    if (limit_ms && t >= limit_ms) break;
+    c->drawn_s = (int)(t / 1000);
     g->info(r->u, &i);
     if (c->frames && i.shown != was) c->seen++;          /* the frame before this one is on display */
+    if (ours && !again && i.shown != ours) c->others++;  /* somebody drew since the last look; the frame that comes now is over it */
+    ours = 0;
     was = i.shown;
     a = g->ticks(r->u);
     if (c->plain) boxes(r);
     else {
-      px = g->paint(r->u, now, &serial);
-      if (!px) { failed(r, "no picture to show", 0); good = 0; break; }
-      if (!loaded || serial != last) { g->upload(r->u, OUT_W, OUT_H, px); loaded = 1; last = serial; }
+      if (!again || !loaded) {                           /* again: only given once more, the picture is still loaded */
+        px = g->paint(r->u, now, &serial);
+        if (!px) { failed(r, "no picture to show", 0); good = 0; break; }
+        if (!loaded || serial != last) { g->upload(r->u, OUT_W, OUT_H, px); loaded = 1; last = serial; }
+      }
       g->draw(r->u);
     }
     a = g->ticks(r->u) - a;
@@ -134,23 +208,35 @@ static int draw(run *r, void *d, void *s, u32 tex, u32 limit_ms)
     if (b > swap_ms) swap_ms = b;
     if (a > c->slowest_paint) c->slowest_paint = a;
     if (b > c->slowest_swap) c->slowest_swap = b;
-    in_second++;
+    since++;
     if (++c->frames == 1) { l.n = 0; s_(&l, "first frame given: painting and loading "); u_(&l, a); s_(&l, " ms, swap "); u_(&l, b); s_(&l, " ms"); say(r, l.t); }
-    if (t / 1000 != second) {                            /* once a second: how it goes */
+    if (t - told_at >= (told < OUT_REPORTS ? 1000 : OUT_REPORT_MS)) {     /* how it goes: often at first, then rarely, for this can take hours */
       l.n = 0;
-      s_(&l, "second "); u_(&l, second + 1); s_(&l, ": "); u_(&l, in_second); s_(&l, " frames, slowest painting "); u_(&l, paint_ms);
+      s_(&l, "second "); u_(&l, t / 1000); s_(&l, ": "); u_(&l, since); s_(&l, " frames, slowest painting "); u_(&l, paint_ms);
       s_(&l, " ms, slowest swap "); u_(&l, swap_ms); s_(&l, " ms, seen on display so far "); u_(&l, (u32)c->seen);
+      s_(&l, ", drawn over by others "); u_(&l, (u32)(c->others - others));
       say(r, l.t);
-      second = t / 1000; in_second = 0; paint_ms = swap_ms = 0;
+      told++; told_at = t; since = 0; paint_ms = swap_ms = 0; others = c->others;
     }
+    /* Until the next frame is due: is it still our picture that is shown? The navigation draws into the same two
+     * buffers when its map moves. Then ours is given again at once, and it is counted. The first look comes a little
+     * after the swap, when the unit has carried it out. */
     next += OUT_FRAME_MS;
+    again = 0;
+    for (looks = 0; !c->stop; looks++) {
+      now = g->ticks(r->u);
+      if ((i32)(next - now) <= 0) break;
+      g->sleep(r->u, next - now < OUT_LOOK_MS ? next - now : OUT_LOOK_MS);
+      g->info(r->u, &i);
+      if (!looks) ours = i.shown;
+      else if (i.shown != ours) { c->others++; again = 1; next = g->ticks(r->u); break; }
+    }
     now = g->ticks(r->u);
-    if ((i32)(next - now) > 0) g->sleep(r->u, next - now); else next = now;
+    if ((i32)(next - now) < 0) next = now;               /* late: from here on, and not several at once */
   }
-  c->left_s = 0;
   l.n = 0;
   s_(&l, "drew "); u_(&l, (u32)c->frames); s_(&l, " frames in "); u_(&l, g->ticks(r->u) - begin); s_(&l, " ms, "); u_(&l, (u32)c->seen);
-  s_(&l, " of them seen on display, slowest painting "); u_(&l, c->slowest_paint); s_(&l, " ms, slowest swap "); u_(&l, c->slowest_swap); s_(&l, " ms");
+  s_(&l, " of them seen on display, drawn over by others "); u_(&l, (u32)c->others); s_(&l, " times, slowest painting "); u_(&l, c->slowest_paint); s_(&l, " ms, slowest swap "); u_(&l, c->slowest_swap); s_(&l, " ms");
   say(r, l.t);
   (void)tex;
   return good;
@@ -166,16 +252,17 @@ int out_run(const out_gfx *g, void *u, out_ctl *ctl, u32 limit_ms)
   out_info i = { 0, 0, 0, 0, 0, 0 };
   void *d = 0, *cfg = 0, *c = 0, *s = 0;
   u32 vs = 0, fs = 0, prog = 0, tex = 0;
-  int good = 0, is_current = 0, drew = 0, gone = 1, k;
+  int good = 0, is_current = 0, drew = 0, gone = 1, have = 0, k;
   line l = { { 0 }, 0 };
 
   ctl->busy = 1;
   ctl->result = OUT_RUNNING;
-  ctl->released = ctl->plain = ctl->frames = ctl->seen = ctl->left_s = ctl->w = ctl->h = ctl->before = ctl->after = 0;
+  ctl->released = ctl->plain = ctl->frames = ctl->seen = ctl->drawn_s = ctl->others = ctl->restored = ctl->w = ctl->h = ctl->before = ctl->after = 0;
   ctl->error = ctl->slowest_swap = ctl->slowest_paint = 0;
   ctl->failed_step = 0;
   ctl->unwiped = 0;
-  s_(&l, "start, for "); u_(&l, limit_ms / 1000); s_(&l, " s at the most");
+  if (limit_ms) { s_(&l, "start, for "); u_(&l, limit_ms / 1000); s_(&l, " s at the most"); }
+  else s_(&l, "start, until it is asked to stop");
   say(&r, l.t);
 
   do {
@@ -207,6 +294,8 @@ int out_run(const out_gfx *g, void *u, out_ctl *ctl, u32 limit_ms)
     at(&r, OUT_WINDOW);
     g->info(u, &i);                                      /* the two buffers may have changed places meanwhile */
     if (!is_ours(&i)) { failed(&r, "the layer changed while it was looked at; nothing was touched", 0); break; }
+    have = g->read(u, i.shown, kept, BYTES);             /* taking the two buffers clears them */
+    if (!have) say(&r, "the picture on display could not be copied: it will not be put back");
     if (!(s = g->window(u, d, cfg, &i))) { egl_failed(&r, "eglCreateWindowSurface"); break; }
 
     at(&r, OUT_CURRENT);
@@ -243,7 +332,12 @@ int out_run(const out_gfx *g, void *u, out_ctl *ctl, u32 limit_ms)
   /* ---- giving back, always in this order, whatever was reached ---- */
   if (is_current && drew) {
     at(&r, OUT_WIPE);
-    for (k = 0; k < OUT_WIPES; k++) {                    /* both buffers, and once more in case a frame was lost */
+    if (good && have && !ctl->plain) {
+      ctl->restored = put_back(&r, d, s);
+      if (ctl->restored) say(&r, "what was there before is put back");
+      else { ctl->error = 0; ctl->failed_step = 0; g->gl_error(u); }                 /* then it is wiped, as without a copy; the wipe says if that fails */
+    }
+    for (k = ctl->restored ? OUT_WIPES : 0; k < OUT_WIPES; k++) {        /* both buffers, and once more in case a frame was lost */
       g->clear(u);
       if (!gl_ok(&r, "wiping")) { good = 0; break; }
       if (!g->swap(u, d, s)) { egl_failed(&r, "eglSwapBuffers while wiping"); good = 0; break; }

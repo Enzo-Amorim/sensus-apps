@@ -1,12 +1,12 @@
 /* SPDX-License-Identifier: MIT
- * Dash - the test's rules. See run.h. */
+ * Dash - the rules around a run. See run.h. */
 #include "run.h"
 
 static struct {
   const run_env *env;
-  int phase, locked, clean, page, is_long, told_stall, mark_kept, was_stuck;
-  u32 limit, started, moved_at, asked_at;
-  int frames_seen;
+  int phase, locked, page, told_stall, mark_kept, well;
+  u32 moved_at, asked_at;
+  int frames_seen, step_seen;
   const char *why;                       /* why the last run ended, or why a start was refused; in words for the screen */
   out_ctl last;
   char state[640];
@@ -47,11 +47,16 @@ void run_init(const run_env *env)
 {
   g.env = env;
   g.phase = RUN_IDLE;
-  g.clean = g.is_long = g.told_stall = g.mark_kept = g.was_stuck = 0;
-  g.page = RUN_PAGE_FRAME;
+  g.told_stall = g.mark_kept = g.well = 0;
+  g.page = RUN_PAGE_SPORT;
   g.why = "";
-  g.locked = env->mark_there() ? 1 : 0;
+  g.locked = env->mark_there() == RUN_MARK_BEGUN;
   env->page(g.page);
+  if (env->mark_there() == RUN_MARK_WELL) {
+    say("the mark of a run that had gone well for a minute is on the unit: it was cut off. Not locked", 0);
+    g.why = "Last time the drawing was cut off: the car was turned off, or the unit restarted.";
+    env->mark_clear();
+  }
   if (g.locked) say("the mark of a run is on the unit: the last run did not end as it should. Locked until the lock is cleared", 0);
 }
 
@@ -83,25 +88,23 @@ void run_command(int what, int value, u32 ticks)
   } else if (what == RUN_CMD_START) {
     if (under_way()) return;
     if (g.locked) { g.why = "Locked: the last run did not end as it should."; return; }
-    if (value != 0 && value != 1) return;
-    if (value == 1 && !g.clean) { g.why = "The longer run is offered only after a test that ended cleanly."; return; }
     /* no run without the mark: it is what tells the next start if this one never ends */
-    if (!g.env->mark_set()) { g.why = "The mark could not be written, so no test was begun."; say("the mark could not be written: no run", 0); return; }
-    g.is_long = value;
-    g.limit = value ? RUN_LONG_MS : RUN_SHORT_MS;
-    g.started = g.moved_at = ticks;
-    g.frames_seen = 0;
-    g.told_stall = g.mark_kept = 0;
+    if (!g.env->mark_set(RUN_MARK_BEGUN)) { g.why = "The mark could not be written, so nothing was begun."; say("the mark could not be written: no run", 0); return; }
+    g.moved_at = ticks;
+    g.frames_seen = g.step_seen = 0;
+    g.told_stall = g.mark_kept = g.well = 0;
     g.why = "";
-    if (!g.env->out_start(g.limit)) {
+    g.last = (out_ctl){ 0 };                             /* nothing of an earlier run is told with this one */
+    g.last.released = 1;
+    if (!g.env->out_start(0)) {
       g.env->mark_clear();
       g.phase = RUN_FAILED;
-      g.why = "The run could not be begun.";
+      g.why = "The drawing could not be begun.";
       say("the run could not be begun", 0);
       return;
     }
     g.phase = RUN_RUNNING;
-    say(value ? "the longer run begins" : "the short test begins", 0);
+    say("a run begins", 0);
   }
 }
 
@@ -113,31 +116,31 @@ static void over(void)
   if (!s->released) say("not everything was given back: the mark stays, and the next start will be locked", 0);
   else if (!g.env->mark_clear()) say("the mark could not be deleted: the next start will be locked", 0);
   else g.mark_kept = 0;
-  if (s->result == OUT_DONE) { g.phase = RUN_DONE; if (!*g.why) g.why = "The time was up."; }
+  if (s->result == OUT_DONE) g.phase = RUN_DONE;
   else if (s->result == OUT_STOPPED) g.phase = RUN_STOPPED;
   else g.phase = RUN_FAILED;
-  if ((s->result == OUT_DONE || s->result == OUT_STOPPED) && !g.mark_kept && !g.was_stuck) g.clean = 1;
-  g.was_stuck = 0;
   say("the run is over: ", PHASE[g.phase]);
 }
 
-void run_beat(u32 ticks, int shown)
+void run_beat(u32 ticks)
 {
   if (!g.env || !under_way()) return;
   g.env->out_status(&g.last);
   if (!g.last.busy) { over(); return; }
   if (g.phase == RUN_STUCK) return;                      /* it may still end; nothing more can be done from here */
-  if (g.last.frames != g.frames_seen || g.last.step != OUT_DRAW) { g.frames_seen = g.last.frames; g.moved_at = ticks; }
+  if (g.last.frames != g.frames_seen || g.last.step != g.step_seen) { g.frames_seen = g.last.frames; g.step_seen = g.last.step; g.moved_at = ticks; }
   if (g.phase == RUN_RUNNING) {
-    if (!shown) ask_stop(ticks, "the tile was closed");
-    else if (ticks - g.started > g.limit + OUT_BEFORE_MS + RUN_OVER_MS) ask_stop(ticks, "it ran over its time");
-    else if (ticks - g.moved_at > RUN_STALL_MS) {
+    if (ticks - g.moved_at > RUN_STALL_MS) {
       if (!g.told_stall++) say("no frame for three seconds at step ", out_step_name(g.last.step));
       ask_stop(ticks, "no frame for three seconds");
+    } else if (!g.well && g.last.step == OUT_DRAW && g.last.drawn_s >= RUN_WELL_S) {       /* a mark that is found after this is no reason to lock */
+      g.well = 1;
+      g.env->mark_set(RUN_MARK_WELL);
     }
   } else if (ticks - g.asked_at > RUN_GIVE_UP_MS) {      /* asked to end, and it does not */
     g.phase = RUN_STUCK;
-    g.mark_kept = g.was_stuck = 1;
+    g.mark_kept = 1;
+    if (g.well) g.env->mark_set(RUN_MARK_BEGUN);         /* this one is a reason */
     say("the run does not end, at step ", out_step_name(g.last.step));
   }
 }
@@ -147,7 +150,7 @@ void run_end(void)
   if (g.env && (g.phase == RUN_RUNNING)) { say("the app is closed: asking the run to end", 0); g.why = "the app was closed"; g.env->out_stop(); g.phase = RUN_ENDING; }
 }
 
-int run_wants_position(void) { return g.page == RUN_PAGE_COMPASS || g.page == RUN_PAGE_TRIP; }
+int run_wants_data(void) { return under_way() && g.page != RUN_PAGE_FRAME; }
 
 const char *run_state_json(void)
 {
@@ -157,14 +160,13 @@ const char *run_state_json(void)
   u32 at = put(t, 0, "{\"version\":\"" RUN_VERSION "\"");
   at = word(t, at, "phase", PHASE[g.phase]);
   at = pair(t, at, "locked", (u32)g.locked);
-  at = pair(t, at, "longOffered", (u32)(g.clean && !g.locked));
-  at = pair(t, at, "long", (u32)g.is_long);
   at = pair(t, at, "page", (u32)g.page);
-  at = pair(t, at, "left", ran && under_way() ? (u32)s->left_s : 0);
+  at = pair(t, at, "secs", ran ? (u32)s->drawn_s : 0);
   at = pair(t, at, "step", ran ? (u32)s->step : 0);
   at = word(t, at, "stepName", out_step_name(ran ? s->step : 0));
   at = pair(t, at, "frames", ran ? (u32)s->frames : 0);
   at = pair(t, at, "seen", ran ? (u32)s->seen : 0);
+  at = pair(t, at, "others", ran ? (u32)s->others : 0);
   at = pair(t, at, "w", ran ? (u32)s->w : 0);
   at = pair(t, at, "h", ran ? (u32)s->h : 0);
   at = pair(t, at, "plain", ran ? (u32)s->plain : 0);
@@ -176,6 +178,7 @@ const char *run_state_json(void)
   at = pair(t, at, "after", ran ? (u32)s->after : 0);
   at = pair(t, at, "swapMs", ran ? s->slowest_swap : 0);
   at = pair(t, at, "paintMs", ran ? s->slowest_paint : 0);
+  at = pair(t, at, "restored", ran && !under_way() ? (u32)s->restored : 0);
   at = pair(t, at, "unwiped", ran && !under_way() ? (u32)s->unwiped : 0);
   at = word(t, at, "why", g.why);
   put(t, at, "}");

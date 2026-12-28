@@ -20,7 +20,7 @@ Item {
 
     // ---- heard by the host
     signal wantsFullScreen()
-    signal command(int what, int value)    // 1 start (0 short, 1 long), 2 stop, 3 page, 4 clear the lock
+    signal command(int what, int value)    // 1 start, 2 stop, 3 page, 4 clear the lock
 
     property bool placed: placeWidth > 0 && placeHeight > 0       // until the host has said where, the app has all of it
 

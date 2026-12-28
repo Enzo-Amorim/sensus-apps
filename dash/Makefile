@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-# Dash - a parked test of drawing on the driver display
+# Dash - a dashboard on the driver display
 #   make pc        the logic, the painter and the run as a library for the PC (with the sanitizer for undefined behaviour)
 #   make test      the tests of the logic, the painter's pictures, the screens (Qt 6; PY_QT5=... adds Qt 5.15), the mutations
 #   make unit      the program for the head unit (Makefile.unit); SLINT=/path/to/sensus-slint adds the Cortex-A9 check
@@ -16,14 +16,14 @@ PY   ?= python3
 pc: build/pc/libdash.so
 build/pc/libdash.so: $(CORE) $(HEAD) pc/shim.c
 	@mkdir -p build/pc
-	$(CC) $(WARN) -O2 -g -fPIC -shared -fsanitize=undefined -fno-sanitize-recover=undefined -o $@ $(CORE) pc/shim.c
+	$(CC) $(WARN) $(PC_EXTRA) -O2 -g -fPIC -shared -fsanitize=undefined -fno-sanitize-recover=undefined -o $@ $(CORE) pc/shim.c
 test: pc
 	$(PY) tests/test_core.py
 	$(PY) tools/lint51.py --self-test
 	$(PY) tools/lint51.py qml
 	QT_QPA_PLATFORM=offscreen $(PY) tests/shots.py
 	$(if $(PY_QT5),QT_QPA_PLATFORM=offscreen $(PY_QT5) tests/shots.py)
-	sh tests/mutate-core.sh
+	$(PY) tests/mutate-core.py
 unit:
 	$(MAKE) -f Makefile.unit
 sim: unit

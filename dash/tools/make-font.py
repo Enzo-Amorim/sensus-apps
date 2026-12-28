@@ -33,10 +33,9 @@ SPORT_FONTS = (
     ("SPORT_SANS", SANS, 23, ASCII + ["°"], None, 1),
     ("SPORT_SANS_M", SANS, 31, CAPS + ["°"], None, 1),
     ("SPORT_SERIF", SERIF, 38, CAPS, {"Weight": 900, "Width": 62.5}, .96),
-    ("SPORT_SERIF_M", SERIF, 52, list("0123456789:"), {"Weight": 900, "Width": 62.5}, 1),
+    ("SPORT_SERIF_M", SERIF, 52, list("0123456789:NESW"), {"Weight": 900, "Width": 62.5}, 1),
     ("SPORT_GEAR", SERIF, 176, list("12345678PRND-"), {"Weight": 900, "Width": 75}, 1),
     ("SPORT_KANJI", KANJI, 32, list("変速警告航続可能距離活動時間"), {"Weight": 900}, .86),
-    ("SPORT_KANJI_M", KANJI, 46, list("正常警告不明"), {"Weight": 900}, .9),
     ("SPORT_KANJI_L", KANJI, 92, list("起動"), {"Weight": 900}, .86),
 )
 if SPORT:

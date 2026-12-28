@@ -38,16 +38,16 @@ The repository (`repo`)
     aaayd/SPAppstore-Repo and AYastrebov/sensus-apps. A repository is a folder on an HTTPS host:
 
         spappstore.json                  the index
-        packages/<id>-<version>.zip      one package for each version, here packages/0x000000A9-0.2.0-beta.zip
+        packages/<id>-<version>.zip      one package for each version, here packages/0x000000A9-0.2.1-beta.zip
 
         { "format": 1, "name": "<the repository's name>",          ("discoverable": false keeps it off Discover)
           "apps": [ { "id": "0x000000A9",            the manifest's PackageID
                       "name": "Dash",           cut by Homebrew at 63 bytes
-                      "version": "0.2.0-beta",       the text people see, 23 bytes
+                      "version": "0.2.1-beta",       the text people see, 23 bytes
                       "versionCode": 1,              the manifest's ApplicationVersion; an update is offered only
                                                      when this number is higher
                       "summary": "...", "author": "...",          199 and 47 bytes
-                      "url": "packages/0x000000A9-0.2.0-beta.zip",    relative to the index, or https://...
+                      "url": "packages/0x000000A9-0.2.1-beta.zip",    relative to the index, or https://...
                       "size": 123456, "sha256": "<64 hex digits>",    of the package, exactly
                       "ihu": ["3.2"],                left out: every unit
                       "versions": [ { "version", "versionCode", "url", "size", "sha256", "ihu" } ] } ] }
@@ -756,9 +756,10 @@ def cmd_dist(args):
 
 DIST_README = """Dash %(version)s - what is here
 
-NOTHING HERE HAS RUN IN A CAR. It was built for the IHU 3.2 and tried on a PC and in an ARM simulator only.
-Dash is a parked test: it draws a test picture on the driver display for 20 seconds and gives the display back.
-Read README.md of the source first: it has the test, step by step, and what to do if the screens freeze.
+THIS VERSION HAS NOT RUN IN A CAR. The one before it, 0.2.0-beta, drew on the driver display of one parked car. This
+one was built for the IHU 3.2 and tried on a PC and in an ARM simulator only.
+Dash draws a dashboard on the 12.3-inch driver display, in the place of the map, from Start until Stop.
+Read README.md of the source first: it has the first start, step by step, and what to do if the screens freeze.
 
 %(sums)s
 

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Something to press with a fingertip, in a car: 76 pixels high at the least, and as wide as its words need.
 //
-//     Tap { look: "main"; text: "Start test (20 s)" }     the one that the screen is about: a dark plate, orange edge
+//     Tap { look: "main"; text: "Start" }                 the one that the screen is about: a dark plate, orange edge
 //     Tap { text: "Open"; onClicked: ... }          a quiet one: the same plate, grey edge
 //     Tap { ...; ready: false }                     grey, and deaf to the finger
 import QtQuick 2.0

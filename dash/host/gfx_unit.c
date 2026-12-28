@@ -54,6 +54,16 @@ static int u_library(void *u)
 }
 static void u_info(void *u, out_info *i) { (void)u; ngfx_info(0, 1, i); }
 static void u_show(void *u) { (void)u; ngfx_show(1); }
+/* The unit's own copy that ends with "no" instead of ending the program if the memory cannot be read. */
+static int u_read(void *u, u32 from, u8 *to, u32 n)
+{
+  static int looked;
+  static BOOL (*copy)(void *, const void *, DWORD);
+  (void)u;
+  if (!looked) { HANDLE dll = LoadLibraryW(L"coredll.dll"); looked = 1; if (dll) *(void **)&copy = (void *)GetProcAddressW(dll, L"CeSafeCopyMemory"); }
+  if (!copy) { ihu_log(L"[dim] no CeSafeCopyMemory"); return 0; }
+  return copy(to, (const void *)from, n) != 0;
+}
 
 static void *u_display(void *u)
 {
@@ -197,7 +207,7 @@ static void u_drop_program(void *u, u32 p) { (void)u; glDeleteProgram(p); }
 static void u_drop_shader(void *u, u32 s) { (void)u; glDeleteShader(s); }
 
 static const out_gfx UNIT = {
-  u_ticks, u_sleep, u_log, u_paint, u_library, u_info, u_show,
+  u_ticks, u_sleep, u_log, u_paint, u_library, u_info, u_show, u_read,
   u_display, u_config, u_context, u_window, u_current, u_interval, u_swap, u_drop_window, u_drop_context, u_egl_error,
   u_gl_error, u_viewport, u_plain, u_shader, u_program, u_use, u_texture, u_upload, u_corners, u_draw, u_box, u_clear, u_finish,
   u_drop_texture, u_drop_program, u_drop_shader
@@ -227,7 +237,7 @@ int gfx_busy(void) { return ctl.busy; }
 void gfx_status(out_ctl *to)
 {
   to->stop = ctl.stop; to->busy = ctl.busy; to->step = ctl.step; to->result = ctl.result; to->released = ctl.released; to->plain = ctl.plain;
-  to->frames = ctl.frames; to->seen = ctl.seen; to->left_s = ctl.left_s; to->w = ctl.w; to->h = ctl.h; to->error = ctl.error;
+  to->frames = ctl.frames; to->seen = ctl.seen; to->drawn_s = ctl.drawn_s; to->others = ctl.others; to->w = ctl.w; to->h = ctl.h; to->error = ctl.error;
   to->failed_step = ctl.failed_step; to->before = ctl.before; to->after = ctl.after; to->slowest_swap = ctl.slowest_swap; to->slowest_paint = ctl.slowest_paint;
-  to->unwiped = ctl.unwiped;
+  to->unwiped = ctl.unwiped; to->restored = ctl.restored;
 }

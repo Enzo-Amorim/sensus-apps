@@ -20,17 +20,21 @@ typedef struct {
   float left_s;                /* seconds that the battery lasts at this pace */
   float use;                   /* litres for 100 km, now */
   u32 doors, tyres;            /* bits of those that are open, or warn: front left, front right, rear left, rear right, boot, bonnet */
-  float trip_km, average;      /* average in km/h */
+  float trip_km, average, top; /* CAR_TRIP; average and top speed in km/h, below 0: not known yet */
+  u32 moving_s;                /* CAR_TRIP: how long the car has moved */
   float heading;
 } dash_car;
 
-enum { SPORT_GRIP, SPORT_RANGE, SPORT_STATUS, SPORT_PAGES };
+enum { SPORT_GRIP, SPORT_RANGE, SPORT_TRIP, SPORT_PAGES };
 
 void sport_init(void);
+void sport_miles(int miles);                               /* 1: miles and mph */
 void sport_beat(const dash_car *now, u32 ticks);           /* before each picture: what lasts longer than one picture */
-u32 sport_sprint_ms(void);                                 /* the last run from standing still to 100 km/h, 0: none. As exact as the pictures are frequent */
+void sport_speed(u32 ticks, float speed);                  /* each speed that was measured, and when: for the sprint */
+u32 sport_sprint_ms(void);                                 /* the last sprint from standing still to 100 km/h (60 mph), 0: none. About right: the car tells its speed twice a second */
+u32 sport_sign(int page, u32 ticks);                       /* the same number as long as the page would look the same */
 void sport_begin(u32 ticks);                               /* the opening plays from here */
-void sport_paint(canvas *c, int page, u32 ticks, u32 minutes, int local);     /* minutes: the time of day; local 0: in UTC, and the page says so */
+void sport_paint(canvas *c, int page, u32 ticks);
 
 /* demo.c: a made-up lap of 44 seconds - a launch, a corner each way, hard braking, a door - the same at the same time */
 enum { DEMO_LAP_MS = 44000 };

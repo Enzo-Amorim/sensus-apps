@@ -12,8 +12,8 @@ import sys
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 W, H = 640, 480
-PAGE_COMPASS, PAGE_TRIP, PAGE_FRAME, PAGE_SPORT, PAGE_RANGE, PAGE_STATUS, PAGE_SHOW = range(7)
-CMD_PAGE, CMD_MILES, CMD_RESET, CMD_ZONE, CMD_SWAP, CMD_DEMO = 1, 2, 3, 4, 5, 6
+PAGE_COMPASS, PAGE_FRAME, PAGE_SPORT, PAGE_RANGE, PAGE_TRIP, PAGE_SHOW = range(6)
+CMD_PAGE, CMD_MILES, CMD_RESET, CMD_SWAP, CMD_DEMO = 1, 2, 3, 4, 5
 GPS = {"off": 0, "asked": 1, "fix": 2, "missing": 3}
 START = (10.0000, 20.0000)              # a made-up place: no real one is in these files
 
@@ -22,23 +22,23 @@ class Car(ctypes.Structure):
     """dash_car of core/sport.h"""
     _fields_ = [("has", ctypes.c_uint32), ("demo", ctypes.c_int)] + [(n, ctypes.c_float) for n in ("side", "ahead", "speed", "rpm")] + [("gear", ctypes.c_int)] + \
                [(n, ctypes.c_float) for n in ("range_km", "left_s", "use")] + [("doors", ctypes.c_uint32), ("tyres", ctypes.c_uint32)] + \
-               [(n, ctypes.c_float) for n in ("trip_km", "average", "heading")]
+               [(n, ctypes.c_float) for n in ("trip_km", "average", "top")] + [("moving_s", ctypes.c_uint32), ("heading", ctypes.c_float)]
 
 
-HAS = dict(side=1, ahead=1, speed=2, rpm=4, gear=8, range_km=16, left_s=32, use=64, doors=128, tyres=256, trip_km=512, average=512, heading=1024)
+HAS = dict(side=1, ahead=1, speed=2, rpm=4, gear=8, range_km=16, left_s=32, use=64, doors=128, tyres=256, trip_km=512, average=512, top=512, moving_s=512, heading=1024)
 
 
 class Dash:
-    def __init__(self, miles=False, zone=-180):               # zone None: nobody tells it one, as on the unit
+    def __init__(self, miles=False):
         self.c = ctypes.CDLL(os.path.join(HERE, "build", "pc", "libdash.so"))
         self.c.dash_frame.restype = ctypes.POINTER(ctypes.c_ubyte * (W * H * 4))
         self.c.dash_frame.argtypes = [ctypes.c_uint32, ctypes.POINTER(ctypes.c_uint32)]
         self.c.dash_state_json.restype = ctypes.c_char_p
         self.c.pc_start(1 if miles else 0)
-        if zone is not None:
-            self.c.dash_command(CMD_ZONE, zone)
+        self.c.dash_motion.argtypes = [ctypes.c_uint32, ctypes.c_float, ctypes.c_float]
+        self.c.dash_motion.restype = None
         self.ticks, self.clock = 1000, 1798405200.0          # a Sunday evening: 21:00 UTC, 18:00 in Brazil
-        self.pos, self.gps, self.alt = list(START), "fix", 12.0
+        self.pos, self.gps = list(START), "fix"
         self.fix = self.clock
 
     def command(self, what, value=0):
@@ -53,8 +53,7 @@ class Dash:
 
     def beat(self):
         s, f = self.clock, self.fix
-        self.c.pc_beat(int(s), int(s % 1 * 1000), self.ticks & 0xFFFFFFFF, GPS[self.gps], int(round(self.pos[0] * 1e6)), int(round(self.pos[1] * 1e6)),
-                       0 if self.alt is None else 1, 0 if self.alt is None else int(round(self.alt * 10)), int(f), int(f % 1 * 1000))
+        self.c.pc_beat(int(s), int(s % 1 * 1000), self.ticks & 0xFFFFFFFF, GPS[self.gps], int(round(self.pos[0] * 1e6)), int(round(self.pos[1] * 1e6)), int(f), int(f % 1 * 1000))
 
     def frame(self):
         serial = ctypes.c_uint32()
@@ -65,7 +64,7 @@ class Dash:
         import json
         return json.loads(self.c.dash_state_json())
 
-    def drive(self, seconds, speed, course, turn=0.0, climb=0.0, frames=0):
+    def drive(self, seconds, speed, course, turn=0.0, frames=0):
         """the car goes on for so many seconds, at metres a second, towards course (degrees), turning so many degrees a
         second; a position every second, and so many pictures a second asked for in between"""
         for _ in range(int(seconds)):
@@ -73,8 +72,6 @@ class Dash:
             north, east = speed * math.cos(math.radians(course)), speed * math.sin(math.radians(course))
             self.pos[0] += north / 111195.0
             self.pos[1] += east / (111195.0 * math.cos(math.radians(self.pos[0])))
-            if self.alt is not None:
-                self.alt += climb
             self.clock += 1
             self.fix = self.clock
             self.ticks += 1000
@@ -104,10 +101,10 @@ def shots():
     course = d.drive(20, 16, 300, frames=10)
     course = d.drive(12, 16, course, turn=2.3, frames=10)
     made.append(("compass", picture(d)))
-    course = d.drive(120, 22, course, turn=0.1, climb=0.2)
+    course = d.drive(120, 22, course, turn=0.1)
     course = d.drive(90, 9, course, turn=-0.8)
     course = d.drive(40, 0, course)
-    course = d.drive(200, 27, course, turn=0.2, climb=-0.05)
+    course = d.drive(200, 27, course, turn=0.2)
     course = d.drive(100, 14, course, turn=0.5)
     d.command(CMD_PAGE, PAGE_TRIP)
     made.append(("trip", picture(d)))
