@@ -24,7 +24,7 @@ def app_icon(size):
     cy = 59 - math.sqrt(24 ** 2 - 20 ** 2)                                                      # the dial, open below
     a = math.asin((59 - cy) / 24)
     c.arc(42, cy, 24, math.pi - a, 2 * math.pi + a); c.stroke()
-    c.move_to(42, 46); c.line_to(52, 33); c.stroke()                                            # the needle
+    c.move_to(43.5, 44); c.line_to(52, 33); c.stroke()                                          # the needle, from its hub
     c.new_sub_path(); c.arc(42, 46, 2.5, 0, 2 * math.pi); c.stroke()
     for x, y, dx, dy in ((42, 27, 0, 4), (23, 46, 4, 0), (57, 46, 4, 0), (28.5, 32.5, 2.8, 2.8)):  # ticks
         c.move_to(x, y); c.line_to(x + dx, y + dy); c.stroke()

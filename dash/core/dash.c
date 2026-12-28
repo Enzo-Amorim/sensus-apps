@@ -9,7 +9,7 @@ static struct {
   dash_env env;
   u8 px[DASH_W * DASH_H * 4];
   canvas cv;
-  int page, miles, zone, swap;
+  int page, miles, zone, zone_told, swap;
   dash_moment now;
   int have;                       /* a position was taken */
   i32 lat, lon;                   /* the last one */
@@ -28,6 +28,10 @@ static struct {
   u32 painted_ticks, serial;
   int dirty;
   char state[512];
+  /* the sport pages */
+  int demo, was_sport;
+  u32 demo_from;
+  dash_car car;
 } g;
 
 /* ---- small things ---- */
@@ -58,6 +62,8 @@ void dash_init(const dash_env *env, int miles)
   for (i = 0; i < sizeof g; i++) ((u8 *)&g)[i] = 0;
   g.env = *env;
   g.cv.px = g.px; g.cv.w = DASH_W; g.cv.h = DASH_H;
+  cv_clip(&g.cv, 0, 0, DASH_W, DASH_H);
+  sport_init();
   g.miles = miles;
   g.speed = -1;
   g.dirty = 1;
@@ -67,12 +73,16 @@ void dash_command(int what, int value)
 {
   if (what == DASH_CMD_PAGE && value >= 0 && value < DASH_PAGES) g.page = value;
   else if (what == DASH_CMD_MILES) g.miles = value == 1;
-  else if (what == DASH_CMD_ZONE && value >= -840 && value <= 840) g.zone = value;
+  else if (what == DASH_CMD_ZONE && value >= -840 && value <= 840) { g.zone = value; g.zone_told = 1; }
   else if (what == DASH_CMD_SWAP) g.swap = value == 1;
+  else if (what == DASH_CMD_DEMO) { if (g.demo != (value == 1)) g.was_sport = 0; g.demo = value == 1; }
   else if (what == DASH_CMD_RESET_TRIP) { g.trip_m = g.top = 0; g.trip_ms = g.moving_ms = 0; g.history_n = 0; }
   else return;
   g.dirty = 1;
 }
+
+u32 dash_lap_ms(u32 ticks) { return g.was_sport ? ticks - g.demo_from : 0; }
+void dash_news(const dash_car *car) { g.car = *car; g.car.demo = 0; }
 
 void dash_beat(const dash_moment *m)
 {
@@ -135,7 +145,8 @@ static void clock_text(char *t)
   u32 minutes = (u32)((i32)(g.now.now_s / 60) + g.zone) % 1440, at;
   at = put_number(t, 0, minutes / 60, 2);
   t[at++] = ':';
-  put_number(t, at, minutes % 60, 2);
+  at = put_number(t, at, minutes % 60, 2);
+  if (!g.zone_told) { t[at++] = ' '; t[at++] = 'U'; t[at++] = 'T'; t[at++] = 'C'; t[at] = 0; }
 }
 static const char *point_of(float degrees)
 {
@@ -260,8 +271,31 @@ static void page_frame(void)
   cv_text(&g.cv, &FONT_M, 320, 298, CV_CENTRE, WHITE, "can you see?");
 }
 
+/* The sport pages move all the time: a new picture whenever it is a new moment. The opening plays when they come up,
+ * and when nothing was painted for a while: a run on the driver display begins with it. */
+static void sport_frame(u32 ticks)
+{
+  u32 gap = ticks - g.painted_ticks;
+  int page = g.page - DASH_PAGE_SPORT;
+  if (g.was_sport && !gap && !g.dirty) return;
+  if (!g.was_sport || gap > 2000) { sport_begin(ticks); g.demo_from = ticks; g.was_sport = 1; }
+  if (g.demo || g.page == DASH_PAGE_SHOW) { dash_car made_up; demo_car(ticks - g.demo_from, &made_up); sport_beat(&made_up, ticks); }
+  else sport_beat(&g.car, ticks);
+  if (g.page == DASH_PAGE_SHOW) {                    /* the first 20 seconds are the opening, the launch, the braking and a corner */
+    u32 at = (ticks - g.demo_from) % DEMO_LAP_MS;
+    page = at < 21000 ? SPORT_GRIP : at < 29000 ? SPORT_RANGE : at < 37000 ? SPORT_STATUS : SPORT_GRIP;
+  }
+  sport_paint(&g.cv, page, ticks, (u32)((i32)(g.now.now_s / 60) + g.zone) % 1440, g.zone_told);
+  g.painted_ticks = ticks;
+  g.dirty = 0;
+  g.serial++;
+}
+
 const u8 *dash_frame(u32 ticks, u32 *serial)
 {
+  if (g.page >= DASH_PAGE_SPORT) { sport_frame(ticks); if (serial) *serial = g.serial; return g.px; }
+  g.was_sport = 0;
+  {
   float gap = g.has_course ? turn(g.course - g.shown) : 0;
   if (m_abs(gap) > 0.05f) {                           /* the compass follows in about a third of a second, never jumping */
     float dt = (float)(ticks - g.painted_ticks) / 1000, part = dt * 6;
@@ -277,6 +311,7 @@ const u8 *dash_frame(u32 ticks, u32 *serial)
     else if (g.page == DASH_PAGE_FRAME) page_frame();
     else page_compass();
     g.serial++;
+  }
   }
   if (serial) *serial = g.serial;
   return g.px;

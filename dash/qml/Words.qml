@@ -1,21 +1,22 @@
 // SPDX-License-Identifier: MIT
-// A piece of text of the app, in one of four sizes. It is shown as it is written: never read as markup, so a name of
-// a folder on the unit cannot change how the screen looks. What does not fit ends in "…".
+// A piece of text of the app, in one of four sizes. It is shown as it is written: never read as markup, so nothing
+// that comes from outside can change how the screen looks. What does not fit ends in "…".
 //
-//     Words { text: "..." }                          25 px, white
-//     Words { level: "title" }                       34 px bold: the name of the app
-//     Words { level: "heading" }                     27 px bold
-//     Words { level: "fine" }                        21 px, grey: what stands beside or under something
+//     Words { text: "..." }                          26 px, light, white
+//     Words { level: "title" }                       38 px, light: the name of the app
+//     Words { level: "heading" }                     28 px, medium: where things stand, the words of a button
+//     Words { level: "fine" }                        22 px, light, grey: what stands under a heading
 //     Words { width: 400; wraps: true }              as many lines as it needs; maximumLineCount limits them
 import QtQuick 2.0
+import "Look.js" as Look
 
 Text {
     property string level: "text"
     property bool wraps: false
 
-    color: level === "fine" ? "#aab6c2" : "#ffffff"
-    font.pixelSize: level === "title" ? 34 : level === "heading" ? 27 : level === "fine" ? 21 : 25
-    font.bold: level === "title" || level === "heading"
+    color: level === "fine" ? Look.GREY : Look.WHITE
+    font.family: level === "heading" ? Look.MEDIUM : Look.LIGHT
+    font.pixelSize: level === "title" ? 38 : level === "heading" ? 28 : level === "fine" ? 22 : 26
     textFormat: Text.PlainText
     wrapMode: wraps ? Text.Wrap : Text.NoWrap
     elide: Text.ElideRight

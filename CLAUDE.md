@@ -7,7 +7,7 @@ first. If a private notes folder sits beside this clone, its CLAUDE.md carries t
 
 - `spappstore.json`, `packages/`: the Homebrew repository. The car reads `main` of this repository on GitHub.
 - `nearby/`: Nearby on Wikipedia. `logs-to-usb/`: Logs to USB. `dash/`: Dash, a parked test of drawing on the driver
-  display (PackageID 0xA9; source only, deliberately NOT in `spappstore.json` or `packages/` until Enzo decides to run it). Each is a complete project with its own README
+  display (PackageID 0xA9; in the index since 0.2.0-beta, on Enzo's yes; never run in a car yet). Each is a complete project with its own README
   ("What is proven" / "Not proven"), THIRD-PARTY.md and docs/licence-audit.md.
 
 Every app has the same shape: a freestanding-C core (`core/`, no libc, testable on a PC), a tile host adapted from

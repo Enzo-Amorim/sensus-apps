@@ -8,8 +8,9 @@ behaviour are facts and are used. Tools under other licences may be run where th
 
 | Files | Origin |
 |---|---|
-| `core/canvas.c`, `core/canvas.h`, `core/dash.c`, `core/dash.h`, `core/run.c`, `core/run.h`, `core/out.h`, `pc/shim.c`, `host/glue.c`, `host/glue.h`, `host/gfx_unit.h`, `qml/App.qml`, `tools/dash.py`, `tools/make-font.py`, `tools/pchost.py`, `tests/test_core.py`, `tests/shots.py`, `tests/sim.py`, `tests/mutate-core.sh`, `README.md` | written for this project |
+| `core/canvas.c`, `core/canvas.h`, `core/dash.c`, `core/dash.h`, `core/sport.c`, `core/sport.h`, `core/demo.c`, `core/run.c`, `core/run.h`, `core/out.h`, `pc/shim.c`, `host/glue.c`, `host/glue.h`, `host/gfx_unit.h`, `qml/App.qml`, `tools/dash.py`, `tools/make-font.py`, `tools/pchost.py`, `tests/test_core.py`, `tests/shots.py`, `tests/sim.py`, `tests/mutate-core.sh`, `README.md` | written for this project |
 | `core/font_data.c` | written by `tools/make-font.py`: pictures of the letters of Inter (SIL OFL 1.1) |
+| `core/font_sport.c` | written by `tools/make-font.py`: pictures of the letters of Noto Serif Display, Noto Serif JP and Barlow Condensed SemiBold (all SIL OFL 1.1, see `THIRD-PARTY.md`) |
 | `qml/main.qml`, `qml/Words.qml`, `qml/Tap.qml`, `tools/lint51.py`, `tools/manifest.py`, `tools/package.py`, `tools/make-icons.py`, `tools/sheet.py`, `tests/eyes.py`, `tests/similar.py`, `tests/test_package.py`, `Makefile`, `Makefile.unit`, `host/qt.imports` | this project's own, carried over from its sister apps Logs to USB and Nearby (same authors, MIT) and renamed |
 | `core/out.c`, `host/gfx_unit.c` | adapted from `apps/dim-test/host/dim.h` of AYastrebov's sensus-slint, MIT, as their heads say: the calls onto the driver display, their arguments, the two records and the order. The function table, the texture and shaders, the fallback to plain frames, the checks after every call, the log and the status record were written here |
 | `host/gps.c`, `host/gps.h` | parts of `apps/slint-showcase/host/net/net.c` and four declarations of its `net.h`, sensus-slint, MIT, unchanged but for a log prefix |
@@ -51,5 +52,10 @@ Android Auto+'s repositories, Lysview and sensus-sdk:
 
 Against the GPL and non-commercial projects (Android Auto+, Lysview, SPAppstore) no own file is above 9 %, and
 `core/out.c` and `core/run.c`, the heart of this app, are under 2 % against everything.
+
+The table and the two sentences above are from before the sport pages. Run again on 2026-12-28 with them, against 4886
+files of the reference checkouts: `core/font_sport.c` 3.0 % (most in Android Auto+'s `src/letters.h`, another table of
+letter pictures), `tools/make-font.py` 4.5 % (most in Android Auto+'s `tools/make-letters.py`), `core/canvas.c` 2.1 %,
+and `core/sport.c`, `core/sport.h` and `core/demo.c` under 2 %.
 
 The files set aside from an earlier draft of Nearby were not opened for this app.

@@ -71,6 +71,8 @@ def main():
     check("a tap on Compass reaches the rules and the painter", host.sent == [(3, 1)] and host.pages[-1:] == [1] and seen("chosen1"), (host.sent, host.pages))
     sc.tap("page2")
     check("and one on Trip", host.state()["page"] == 2 and seen("chosen2"), host.state())
+    sc.tap("page3")
+    check("and one on Sport", host.state()["page"] == 3 and seen("chosen3"), host.state())
     sc.tap("page0")
     check("and back to the frame", host.state()["page"] == 0 and seen("chosen0") and host.begun is None, host.state())
 
@@ -179,7 +181,7 @@ def main():
     # ---- the place on the home screen
     h = fresh(tile=True)
     go(h, 1)
-    check("on the home screen: the state, the pages and Start", sc.says("Nothing is being drawn") and seen("start") and seen("page0") and seen("page2") and not seen("about"), sc.texts())
+    check("on the home screen: the state, the pages and Start", sc.says("Nothing is being drawn") and seen("start") and seen("page0") and seen("page3") and not seen("about"), sc.texts())
     check("nothing stands outside the app's area or over another part there", not sc.cut_off() and roomy(), sc.cut_off())
     sc.picture("10-tile-rest")
     sc.tap("wider")

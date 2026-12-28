@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
 """Puts the pictures on one sheet, docs/screens.png: the control panel as tests/shots.py left it in build/shots, and
-the three pictures for the driver display as the painter draws them on a PC (tools/dash.py). Pictures from a PC: none
+six pictures for the driver display as the painter draws them on a PC (tools/dash.py). Pictures from a PC: none
 of them is a photo of a car.
 
     make pc && python3 tests/shots.py && python3 tools/sheet.py [also-to.png]        needs: pip install pillow"""
@@ -31,7 +31,23 @@ def pages():
     compass = D.picture(d)
     d.drive(120, 22, course, turn=0.1, climb=0.2)
     d.command(D.CMD_PAGE, D.PAGE_TRIP)
-    return [("Driver display, 640 x 480: the calibration frame (the first test)", frame), ("compass", compass), ("trip", D.picture(d))]
+    return [("Driver display, 640 x 480: the calibration frame (the first test)", frame), ("compass", compass), ("trip", D.picture(d)),
+            ("sport, made-up drive: grip", sport(D.PAGE_SPORT, 17400)), ("range or battery", sport(D.PAGE_RANGE, 24000)),
+            ("status", sport(D.PAGE_STATUS, 20000))]
+
+
+def sport(page, ms):
+    """one of the sport pages, so long after it came up, on demo.c's made-up drive"""
+    d = D.Dash()
+    d.beat()
+    d.command(D.CMD_DEMO, 1)
+    d.command(D.CMD_PAGE, page)
+    begun = d.ticks
+    d.frame()
+    while d.ticks - begun < ms:
+        d.ticks += 125
+        d.frame()
+    return D.picture(d)
 
 
 def main():
@@ -40,7 +56,7 @@ def main():
     drawn = pages()
     pw = (width - 4 * PAD) // 3
     ph = pw * 480 // 640
-    sheet = Image.new("RGB", (width, PAD + CAP + h + PAD + CAP + t + PAD + CAP + ph + PAD + 34), "#1c2128")
+    sheet = Image.new("RGB", (width, PAD + CAP + h + PAD + CAP + t + PAD + 2 * (CAP + ph + PAD) + 34), "#1c2128")
     draw = ImageDraw.Draw(sheet)
     try:
         font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 15)
@@ -56,11 +72,11 @@ def main():
     y = PAD + CAP + h + PAD
     for i, (name, words) in enumerate(TILES):
         put(Image.open(os.path.join(SHOTS, name + ".png")), (w, t), PAD + i * (w + PAD), y, words)
-    draw.text((PAD + 2 * (w + PAD), y + CAP + 20), "Dash 0.1.0-beta: a parked test of the driver display.\nPictures from a PC. Never run in a car.", fill="#e3b341", font=font, spacing=8)
+    draw.text((PAD + 2 * (w + PAD), y + CAP + 20), "Dash 0.2.0-beta: a parked test of the driver display.\nPictures from a PC. Never run in a car.", fill="#e3b341", font=font, spacing=8)
     y += CAP + t + PAD
     for i, (words, im) in enumerate(drawn):
-        put(im, (pw, ph), PAD + i * (pw + PAD), y, words)
-    draw.text((PAD, y + CAP + ph + 10), "What the driver display really shows of these pictures, and whether it shows them at all, is what the test is for.", fill="#aab6c2", font=font)
+        put(im, (pw, ph), PAD + i % 3 * (pw + PAD), y + i // 3 * (CAP + ph + PAD), words)
+    draw.text((PAD, y + 2 * (CAP + ph) + PAD + 10), "What the driver display really shows of these pictures, and whether it shows them at all, is what the test is for.", fill="#aab6c2", font=font)
     outs = [os.path.join(HERE, "docs", "screens.png")] + sys.argv[1:]
     for out in outs:
         sheet.save(out)

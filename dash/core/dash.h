@@ -7,8 +7,9 @@
  * its map on for the 12.3-inch driver display. One thread only. */
 #pragma once
 #include "canvas.h"
+#include "sport.h"
 
-#define DASH_VERSION "0.1.0-beta"
+#define DASH_VERSION "0.2.0-beta"
 enum { DASH_W = 640, DASH_H = 480 };
 
 typedef struct {
@@ -21,8 +22,11 @@ enum { DASH_CMD_PAGE = 1,     /* value: a DASH_PAGE_ */
        DASH_CMD_MILES,        /* 0 km, 1 miles */
        DASH_CMD_RESET_TRIP,
        DASH_CMD_ZONE,         /* the clock's distance from UTC, in minutes */
-       DASH_CMD_SWAP };       /* 1: the unit gives latitude and longitude the other way round */
-enum { DASH_PAGE_COMPASS, DASH_PAGE_TRIP, DASH_PAGE_FRAME, DASH_PAGES };
+       DASH_CMD_SWAP,         /* 1: the unit gives latitude and longitude the other way round */
+       DASH_CMD_DEMO };       /* 1: the sport pages show a made-up drive, and say so; 0: what dash_news gave */
+enum { DASH_PAGE_COMPASS, DASH_PAGE_TRIP, DASH_PAGE_FRAME, DASH_PAGE_SPORT, DASH_PAGE_RANGE, DASH_PAGE_STATUS,
+       DASH_PAGE_SHOW,        /* the three sport pages in turn, by themselves, on the made-up drive: for a run in which nobody taps */
+       DASH_PAGES };
 enum { DASH_GPS_OFF, DASH_GPS_ASKED, DASH_GPS_FIX, DASH_GPS_MISSING };
 
 typedef struct {
@@ -37,6 +41,8 @@ typedef struct {
 void dash_init(const dash_env *env, int miles);
 void dash_command(int what, int value);
 void dash_beat(const dash_moment *now);                    /* whenever the host has news; twice a second is enough */
+u32 dash_lap_ms(u32 ticks);                              /* how far into the made-up drive a picture of this moment is, for the preview on a PC */
+void dash_news(const dash_car *car);                       /* what the car says, for the sport pages (sport.h) */
 /* Paints if anything is to be seen that was not there before (the compass turns smoothly between positions), and
  * gives the picture: DASH_W * DASH_H * 4 bytes, red green blue alpha. *serial changes when the picture did. */
 const u8 *dash_frame(u32 ticks, u32 *serial);

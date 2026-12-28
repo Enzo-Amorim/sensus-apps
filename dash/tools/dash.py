@@ -12,26 +12,44 @@ import sys
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 W, H = 640, 480
-PAGE_COMPASS, PAGE_TRIP, PAGE_FRAME = 0, 1, 2
-CMD_PAGE, CMD_MILES, CMD_RESET, CMD_ZONE, CMD_SWAP = 1, 2, 3, 4, 5
+PAGE_COMPASS, PAGE_TRIP, PAGE_FRAME, PAGE_SPORT, PAGE_RANGE, PAGE_STATUS, PAGE_SHOW = range(7)
+CMD_PAGE, CMD_MILES, CMD_RESET, CMD_ZONE, CMD_SWAP, CMD_DEMO = 1, 2, 3, 4, 5, 6
 GPS = {"off": 0, "asked": 1, "fix": 2, "missing": 3}
 START = (10.0000, 20.0000)              # a made-up place: no real one is in these files
 
 
+class Car(ctypes.Structure):
+    """dash_car of core/sport.h"""
+    _fields_ = [("has", ctypes.c_uint32), ("demo", ctypes.c_int)] + [(n, ctypes.c_float) for n in ("side", "ahead", "speed", "rpm")] + [("gear", ctypes.c_int)] + \
+               [(n, ctypes.c_float) for n in ("range_km", "left_s", "use")] + [("doors", ctypes.c_uint32), ("tyres", ctypes.c_uint32)] + \
+               [(n, ctypes.c_float) for n in ("trip_km", "average", "heading")]
+
+
+HAS = dict(side=1, ahead=1, speed=2, rpm=4, gear=8, range_km=16, left_s=32, use=64, doors=128, tyres=256, trip_km=512, average=512, heading=1024)
+
+
 class Dash:
-    def __init__(self, miles=False, zone=-180):
+    def __init__(self, miles=False, zone=-180):               # zone None: nobody tells it one, as on the unit
         self.c = ctypes.CDLL(os.path.join(HERE, "build", "pc", "libdash.so"))
         self.c.dash_frame.restype = ctypes.POINTER(ctypes.c_ubyte * (W * H * 4))
         self.c.dash_frame.argtypes = [ctypes.c_uint32, ctypes.POINTER(ctypes.c_uint32)]
         self.c.dash_state_json.restype = ctypes.c_char_p
         self.c.pc_start(1 if miles else 0)
-        self.c.dash_command(CMD_ZONE, zone)
+        if zone is not None:
+            self.c.dash_command(CMD_ZONE, zone)
         self.ticks, self.clock = 1000, 1798405200.0          # a Sunday evening: 21:00 UTC, 18:00 in Brazil
         self.pos, self.gps, self.alt = list(START), "fix", 12.0
         self.fix = self.clock
 
     def command(self, what, value=0):
         self.c.dash_command(what, value)
+
+    def news(self, **said):
+        """what the car says: only the values that are named here are known"""
+        car = Car(**said)
+        for name in said:
+            car.has |= HAS[name]
+        self.c.dash_news(ctypes.byref(car))
 
     def beat(self):
         s, f = self.clock, self.fix

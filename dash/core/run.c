@@ -147,7 +147,7 @@ void run_end(void)
   if (g.env && (g.phase == RUN_RUNNING)) { say("the app is closed: asking the run to end", 0); g.why = "the app was closed"; g.env->out_stop(); g.phase = RUN_ENDING; }
 }
 
-int run_wants_position(void) { return g.page != RUN_PAGE_FRAME; }
+int run_wants_position(void) { return g.page == RUN_PAGE_COMPASS || g.page == RUN_PAGE_TRIP; }
 
 const char *run_state_json(void)
 {

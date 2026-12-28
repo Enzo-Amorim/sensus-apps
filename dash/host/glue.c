@@ -43,7 +43,7 @@ static int mark_clear(void)
 static void env_page(int page)
 {
   core_lock();
-  dash_command(DASH_CMD_PAGE, page == RUN_PAGE_COMPASS ? DASH_PAGE_COMPASS : page == RUN_PAGE_TRIP ? DASH_PAGE_TRIP : DASH_PAGE_FRAME);
+  dash_command(DASH_CMD_PAGE, page == RUN_PAGE_COMPASS ? DASH_PAGE_COMPASS : page == RUN_PAGE_TRIP ? DASH_PAGE_TRIP : page == RUN_PAGE_SPORT ? DASH_PAGE_SHOW : DASH_PAGE_FRAME);
   core_unlock();
 }
 static void dash_log(const char *line) { (void)line; }   /* the painter's own lines can name places: they stay out of the log */

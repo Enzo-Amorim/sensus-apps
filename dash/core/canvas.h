@@ -12,11 +12,13 @@ typedef int i32;
 typedef struct {
   u8 *px;                    /* w * h * 4 bytes: red, green, blue, alpha; the colours already multiplied by alpha */
   int w, h;
+  int x0, y0, x1, y1;        /* only here may be painted: cv_clip. cv_clear does not ask */
 } canvas;
 
 typedef struct { u16 code; u8 w, h; i8 left, top; u8 advance; u32 at; } cv_glyph;
 typedef struct { const cv_glyph *glyphs; u16 count; const u8 *bits; u8 size, ascent, descent, digit; } cv_font;
 extern const cv_font FONT_S, FONT_M, FONT_L, FONT_XL;
+extern const cv_font SPORT_SANS, SPORT_SANS_M, SPORT_SERIF, SPORT_SERIF_M, SPORT_GEAR, SPORT_KANJI, SPORT_KANJI_M, SPORT_KANJI_L;     /* each has only the letters that sport.c needs */
 
 /* Colours are 0xAARRGGBB. Angles are degrees, clockwise, 0 at the top, as on a compass. */
 enum { CV_LEFT, CV_CENTRE, CV_RIGHT };
@@ -27,6 +29,11 @@ void cv_line(canvas *c, float x0, float y0, float x1, float y1, float width, u32
 void cv_disc(canvas *c, float x, float y, float r, u32 colour);
 void cv_ring(canvas *c, float x, float y, float r_in, float r_out, float from, float to, u32 colour);   /* to - from >= 360: all round */
 void cv_triangle(canvas *c, float ax, float ay, float bx, float by, float cx, float cy, u32 colour);
+/* A shape with 3 to 8 corners that bulges outwards everywhere: x, y, x, y ... either way round. cv_poly_line paints a
+ * band of that width along its inner edge. */
+void cv_poly(canvas *c, const float *xy, int corners, u32 colour);
+void cv_poly_line(canvas *c, const float *xy, int corners, float width, u32 colour);
+void cv_clip(canvas *c, int x, int y, int w, int h);       /* cv_clip(c, 0, 0, c->w, c->h): everywhere again */
 /* y is the baseline. Digits all take the width of the widest, so that a number does not jump as it changes. Returns the width. */
 int cv_text(canvas *c, const cv_font *f, float x, float y, int align, u32 colour, const char *utf8);
 int cv_text_width(const cv_font *f, const char *utf8);

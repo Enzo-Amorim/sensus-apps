@@ -6,10 +6,10 @@
 #   make sim       the real ARM program in sensus-slint's simulator with its played driver display (needs SLINT)
 #   make package   the package folder, its zip, the repository and the file for a stick, in build/package and dist/
 #   make all       test, sim, package
-#   make shots     docs/screens.png: the control panel and the three pictures for the driver display
+#   make shots     docs/screens.png: the control panel and the pictures for the driver display
 #   make font      core/font_data.c again from Inter's files
-CORE := core/canvas.c core/dash.c core/font_data.c core/out.c core/run.c
-HEAD := core/canvas.h core/dash.h core/out.h core/run.h
+CORE := core/canvas.c core/dash.c core/demo.c core/font_data.c core/font_sport.c core/out.c core/run.c core/sport.c
+HEAD := core/canvas.h core/dash.h core/out.h core/run.h core/sport.h
 WARN := -std=c11 -Wall -Wextra -Wconversion -Wno-sign-conversion -Werror
 PY   ?= python3
 

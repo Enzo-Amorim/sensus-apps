@@ -59,5 +59,17 @@ run core/run.c 's/      g.env->mark_clear();\n      g.phase = RUN_FAILED;//; /  
 run core/dash.c 's/    float in = (float)k \* 20;/    float in = (float)k * 21;/' "the frames of the calibration page stand 21 pixels apart"
 run core/dash.c 's/k \& 1 ? DASH_W - 16 : 6, k \& 2 ? DASH_H - 16 : 6, 10, 10, 0, CORNER\[k\]/k \& 1 ? DASH_W - 16 : 6, k \& 2 ? DASH_H - 16 : 6, 10, 10, 0, CORNER[3 - k]/' "the corner colours of the calibration page are swapped"
 run core/dash.c 's/  cv_box(\&g.cv, 0, 0, DASH_W, DASH_H, 0, WHITE);/  cv_box(\&g.cv, 1, 1, DASH_W - 2, DASH_H - 2, 0, WHITE);/' "the outer line of the calibration page is not on the edge"
+# ---- the sport pages
+run core/sport.c 's/  if (!s.car.demo) return;/  return;/' "a made-up drive does not say DEMO"
+run core/sport.c 's/  if (!s.car.demo) return;//' "the car's own numbers are called DEMO"
+run core/sport.c 's/  float x = -v->side \* 100/  float x = v->side * 100/; s/, x = -v->side \* 100/, x = v->side * 100/' "the dot goes to the wrong side in a corner"
+run core/sport.c 's/shift = (v->has \& CAR_RPM) \&\& v->rpm > SHIFT_RPM/shift = (v->has \& CAR_RPM) \&\& v->rpm > 5000/' "the shift strip comes too early"
+run core/sport.c 's/  if ((v->has \& CAR_DOORS) \&\& v->doors) { /  if (0) { /' "an open door is not told"
+run core/sport.c 's/  if (!went_on) {/  if (0) {/' "a sprint goes on over a gap"
+run core/sport.c 's/now->speed >= goal) {/now->speed >= goal * 0.9f) {/' "the sprint ends at 90 km\/h"
+run core/sport.c 's/  else seg(c, "---", CX, 222, 106, DEEP, NIGHT, CV_CENTRE);/  else seg(c, "412", CX, 222, 106, LIVE, NIGHT, CV_CENTRE);/' "a range that is not known is made up"
+run core/dash.c 's/  if (!g.zone_told) {/  if (0) {/' "the compass gives UTC for the local time"
+run core/sport.c 's/local ? "TIME" : "TIME UTC"/"TIME"/' "the status page gives UTC for the local time"
+run core/dash.c 's/  if (g.demo || g.page == DASH_PAGE_SHOW) {/  if (g.demo) {/' "the show has no drive"
 echo
 if [ "$missed" -eq 0 ]; then echo "all $total breaks were noticed"; else echo "$missed of $total breaks were MISSED or could not be made"; exit 1; fi

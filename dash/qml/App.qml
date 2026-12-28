@@ -4,14 +4,15 @@
 // run_state_json) last said, about twice a second, and asks for four things:
 //
 //   command(1, 0)  start the test of 20 seconds        command(1, 1)  the longer run, when it is offered
-//   command(2, 0)  stop                                 command(3, n)  the page: 0 frame, 1 compass, 2 trip
+//   command(2, 0)  stop                                 command(3, n)  the page: 0 frame, 1 compass, 2 trip, 3 sport
 //   command(4, 0)  clear the lock that a run which did not end has left
 //
-//   {"version":"0.1.0-beta","phase":"running","locked":0,"longOffered":0,"long":0,"page":0,"left":14,"step":12,
+//   {"version":"0.2.0-beta","phase":"running","locked":0,"longOffered":0,"long":0,"page":0,"left":14,"step":12,
 //    "stepName":"draw","frames":48,"seen":47,"w":640,"h":480,"plain":0,"error":0,"failedAt":"","released":1,
 //    "markKept":0,"before":0,"after":0,"swapMs":17,"paintMs":6,"unwiped":0,"why":""}
 //   phase: idle, running, ending, done, stopped, failed, stuck.
 import QtQuick 2.0
+import "Look.js" as Look
 
 Item {
     id: app
@@ -43,6 +44,9 @@ Item {
 
     function num(name) { return known && typeof st[name] === "number" ? st[name] : 0 }
     function str(name) { return known && typeof st[name] === "string" ? st[name] : "" }
+
+    // locked, failed or stuck: said in the colour of trouble
+    property bool trouble: locked || phase === "failed" || phase === "stuck"
 
     // the one line that says where things stand
     function headline() {
@@ -95,14 +99,14 @@ Item {
     // ---- the name of the app
     Words {
         id: title
-        x: 24; y: app.tile ? 14 : 18
+        x: 40; y: (app.tile ? 38 : 52) - height / 2
         level: "title"
         text: "Dash"
     }
     Words {
         anchors.left: title.right; anchors.leftMargin: 14
         anchors.baseline: title.baseline
-        width: app.width - x - (wider.visible ? wider.width + 36 : 24)
+        width: app.width - x - (wider.visible ? wider.width + 56 : 40)
         level: "fine"
         text: (app.version !== "" ? app.version + " · " : "") + "a parked test of the driver display"
     }
@@ -110,8 +114,8 @@ Item {
         id: wider
         objectName: "wider"
         visible: app.tile
-        anchors.right: parent.right; anchors.rightMargin: 24
-        y: 8; height: 56
+        anchors.right: parent.right; anchors.rightMargin: 40
+        y: 6; height: 64
         text: "Open"
         onClicked: app.fullScreenAsked()
     }
@@ -121,8 +125,8 @@ Item {
         id: about
         objectName: "about"
         visible: !app.tile
-        x: 24; width: app.width - 48
-        anchors.top: title.bottom; anchors.topMargin: 14
+        x: 40; width: app.width - 80
+        anchors.top: title.bottom; anchors.topMargin: 18
         wraps: true
         maximumLineCount: 7
         text: "Only with the car parked. Start draws a test picture on the driver display, behind the wheel, for "
@@ -132,8 +136,8 @@ Item {
     Words {
         id: unsure
         visible: !app.tile
-        x: 24; width: app.width - 48
-        anchors.top: about.bottom; anchors.topMargin: 10
+        x: 40; width: app.width - 80
+        anchors.top: about.bottom; anchors.topMargin: 14
         level: "fine"
         wraps: true
         maximumLineCount: 4
@@ -141,81 +145,87 @@ Item {
             + "20 seconds, do not open this app again, and save the logs with Logs to USB."
     }
 
-    // ---- where things stand
-    Rectangle {
+    // ---- where things stand, under a thin rule
+    Item {
         id: board
-        x: 16; width: app.width - 32
-        y: app.tile ? 70 : unsure.y + unsure.height + 18
-        height: app.tile ? 122 : pagesLabel.y - 16 - y
-        radius: 12
-        color: app.locked || app.phase === "failed" || app.phase === "stuck" ? "#3a1f1c" : app.phase === "running" ? "#1d2f24" : "#1a2028"
+        x: 40; width: app.width - 80
+        y: app.tile ? 76 : unsure.y + unsure.height + 22
+        height: app.tile ? pages.y - 10 - y : pagesLabel.y - 16 - y
+
+        Rectangle { width: parent.width; height: 1; color: Look.LINE }
 
         Words {
             id: head
             objectName: "head"
-            x: 16; y: app.tile ? 10 : 16
-            width: parent.width - 32
+            y: app.tile ? 10 : 18
+            width: parent.width
             level: "heading"
+            color: app.trouble ? Look.TROUBLE : Look.WHITE
             text: app.headline()
         }
         Words {
             id: detail
             objectName: "detail"
-            x: 16; width: parent.width - 32
+            width: parent.width
             anchors.top: head.bottom; anchors.topMargin: app.tile ? 4 : 10
             level: "fine"
             wraps: true
-            maximumLineCount: app.tile ? 2 : 4
+            maximumLineCount: app.tile ? 3 : 4
+            color: app.trouble ? Look.TROUBLE : Look.GREY
             text: app.detail()
         }
     }
 
-    // ---- which picture
+    // ---- which picture: the chosen one has the orange edge
     Words {
         id: pagesLabel
         visible: !app.tile
-        x: 24
-        anchors.bottom: pages.top; anchors.bottomMargin: 10
+        x: 40; width: app.width - 80
+        anchors.bottom: pages.top; anchors.bottomMargin: 14
         level: "fine"
-        text: "The picture to draw. Compass and trip need the car's position."
-        width: app.width - 48
+        wraps: true
+        maximumLineCount: 2
+        text: "The picture to draw. Compass and trip need the car's position. Sport shows made-up numbers."
     }
     Row {
         id: pages
-        x: 24
-        y: app.tile ? 204 : buttons.y - height - 12
+        x: 40
+        y: buttons.y - height - (app.tile ? 10 : 16)
         spacing: 12
         Repeater {
-            model: ["Frame", "Compass", "Trip"]
+            model: ["Frame", "Compass", "Trip", "Sport"]
             Item {
-                width: 190; height: app.tile ? 64 : 84
+                width: (app.width - 80 - 3 * 12) / 4; height: app.tile ? 64 : 76
                 Tap {
                     objectName: "page" + index
-                    width: parent.width; height: app.tile ? 56 : 76
+                    width: parent.width; height: parent.height
                     text: modelData
                     onClicked: app.command(3, index)
                 }
                 Rectangle {
                     objectName: app.page === index ? "chosen" + index : ""
                     visible: app.page === index
-                    anchors.bottom: parent.bottom
-                    x: 12; width: parent.width - 24; height: 5; radius: 2
-                    color: "#e3b341"
+                    anchors.fill: parent
+                    radius: 2
+                    color: "transparent"
+                    border.width: 2
+                    border.color: Look.MARK
                 }
             }
         }
     }
 
-    // ---- what can be asked for now
+    // ---- what can be asked for now, across the whole width
     Row {
         id: buttons
-        x: 24
+        x: 40
         anchors.bottom: parent.bottom; anchors.bottomMargin: app.tile ? 14 : 24
         spacing: 12
         Tap {
             objectName: "start"
             visible: app.known && !app.underWay && !app.locked && app.phase !== "stuck"
             look: "main"
+            width: app.longOffered ? (app.width - 80 - 12) / 2 : app.width - 80
             height: app.tile ? 76 : 96
             text: "Start test (20 s)"
             onClicked: app.command(1, 0)
@@ -223,6 +233,7 @@ Item {
         Tap {
             objectName: "long"
             visible: app.longOffered && !app.underWay && app.phase !== "stuck"
+            width: (app.width - 80 - 12) / 2
             height: app.tile ? 76 : 96
             text: "Longer run (2 min)"
             onClicked: app.command(1, 1)
@@ -232,7 +243,7 @@ Item {
             visible: app.underWay
             look: "main"
             ready: app.phase === "running"
-            width: 320
+            width: app.width - 80
             height: app.tile ? 76 : 96
             text: app.phase === "ending" ? "Stopping..." : "Stop"
             onClicked: app.command(2, 0)
@@ -240,6 +251,8 @@ Item {
         Tap {
             objectName: "unlock"
             visible: app.locked
+            look: "main"
+            width: app.longOffered && app.phase !== "stuck" ? (app.width - 80 - 12) / 2 : app.width - 80
             height: app.tile ? 76 : 96
             text: "Clear the lock"
             onClicked: app.command(4, 0)

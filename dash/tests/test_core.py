@@ -306,7 +306,88 @@ def pictures():
     t1, _ = d.frame()
     check("the trip page is a third picture, solid, and changes with the drive", t0 != a and t0 != c and t1 != t0 and all(t1[i] == 255 for i in range(3, len(t1), 4)))
     st = d.state()
-    check("the painter names its version", st.get("version") == "0.1.0-beta", st)
+    check("the painter names its version", st.get("version") == "0.2.0-beta", st)
+
+
+# ---------------------------------------------------------------- the sport pages
+GREEN, INK, RED = (0x97, 0xff, 0x4a), (0xf6, 0xf1, 0xe4), (0xff, 0x2d, 0x2d)
+SPORT = (("grip", D.PAGE_SPORT), ("range", D.PAGE_RANGE), ("status", D.PAGE_STATUS))
+
+
+def count(data, rgb, box=(0, 0, W, H)):
+    want = bytes(rgb) + b"\xff"
+    return sum(1 for y in range(box[1], box[3]) for x in range(box[0], box[2]) if data[(y * W + x) * 4:(y * W + x) * 4 + 4] == want)
+
+
+def sport_at(page, ms, demo=1, **said):
+    d = D.Dash()
+    d.beat()
+    if said: d.news(**said)
+    d.command(D.CMD_DEMO, demo)
+    d.command(D.CMD_PAGE, page)
+    begun = d.ticks
+    d.frame()
+    while d.ticks - begun < ms: d.ticks += 125; d.frame()
+    return d
+
+
+def launch(rate, step=125):
+    """from standing still, faster by so many metres a second each second; the time to 100 km/h that the app gives"""
+    d = sport_at(D.PAGE_SPORT, 3000, 0, speed=0)
+    v = 0.0
+    while v < 30:
+        d.ticks += step; v += rate * step / 1000
+        d.news(speed=v); d.frame()
+    return d.c.sport_sprint_ms()
+
+
+def sport():
+    print("-- the sport pages")
+    tag = (290, 40, 350, 325)
+    for name, page in SPORT:
+        a, _ = sport_at(page, 17000).frame()
+        b, _ = sport_at(page, 17000).frame()
+        check(name + ": the same moment gives the same picture, and all of it is solid", a == b and all(a[i] == 255 for i in range(3, len(a), 4)))
+        n, _ = sport_at(page, 17000, 0).frame()
+        check(name + ": with nothing known there is no green, no red and no warning: no number is made up", count(n, GREEN) == 0 and count(n, RED) == 0, (count(n, GREEN), count(n, RED)))
+        # the made-up drive is marked; the same page with the car's own numbers is not
+        real, _ = sport_at(page, 6000, 0, side=0, ahead=0, speed=3, rpm=2000, gear=2, range_km=300, use=5, doors=0, tyres=0, trip_km=3, average=30, heading=10).frame()
+        edges = lambda data, y: all(px(data, x, y)[:3] == INK for x in (293, 294, 295, 345, 346, 347))
+        solid = lambda data: any(all(edges(data, y + k) for k in range(20)) and count(data, (0, 0, 0), (298, y, 342, y + 20)) > 150 for y in range(tag[1], tag[3]))       # a light tag with dark letters in it
+        check(name + ": the made-up drive says DEMO, the car's own numbers do not", solid(a) and not solid(real) and count(real, GREEN) > 0)
+        if name != "status": check(name + ": nothing under line 404, where the car writes its own text", not any(a[(y * W + x) * 4 + k] for y in range(405, H) for x in range(W) for k in range(3)))
+    def clock(zone, page):
+        d = D.Dash(zone=zone); d.beat(); d.command(D.CMD_PAGE, page); d.frame()
+        for _ in range(30): d.ticks += 125; d.frame()
+        return d.frame()[0]
+    for name, page in (("status", D.PAGE_STATUS), ("compass", D.PAGE_COMPASS)):
+        check(name + ": a clock without a time zone says UTC, it does not pass for the local time", clock(None, page) != clock(0, page))
+    left, _ = sport_at(D.PAGE_SPORT, 4000, 0, side=0.6, ahead=0).frame()
+    right, _ = sport_at(D.PAGE_SPORT, 4000, 0, side=-0.6, ahead=0).frame()
+    half = lambda data: (count(data, INK, (190, 180, 316, 250)), count(data, INK, (324, 180, 450, 250)))
+    check("in a corner to the right the dot is pushed to the left, and the other way round", half(left)[0] > 100 > half(left)[1] - 60 and half(right)[1] > 100 and half(left) != half(right), (half(left), half(right)))
+    calm, _ = sport_at(D.PAGE_SPORT, 4000, 0, rpm=5800, gear=3).frame()
+    shift, _ = sport_at(D.PAGE_SPORT, 4000, 0, rpm=6000, gear=3).frame()
+    strip = (108, 42, 532, 72)
+    check("the shift strip comes over 5,900 a minute, and only then", count(calm, RED, strip) == 0 and count(shift, RED, strip) > 2000, (count(calm, RED, strip), count(shift, RED, strip)))
+    shut, _ = sport_at(D.PAGE_RANGE, 4000, 0, range_km=300, doors=0).frame()
+    door, _ = sport_at(D.PAGE_RANGE, 4000, 0, range_km=300, doors=2).frame()
+    check("an open door is told on every page", count(shut, RED, (92, 372, 548, 406)) == 0 and count(door, RED, (92, 372, 548, 406)) > 1500)
+    low, _ = sport_at(D.PAGE_RANGE, 4000, 0, range_km=45).frame()
+    check("a short range is red", count(low, RED, (116, 100, 524, 240)) > 2000 and count(low, GREEN, (116, 100, 524, 240)) == 0)
+    for rate in (4.0, 6.5, 9.0):
+        ms, true = launch(rate), 27.7778 / rate * 1000
+        check("0 to 100 km/h in %.2f s is told as %.2f" % (true / 1000, ms / 1000), abs(ms - true) <= 130, (ms, true))
+    d = sport_at(D.PAGE_SPORT, 3000, 0, speed=0)
+    for v in (5, 10, 15): d.ticks += 1000; d.news(speed=v); d.frame()
+    d.ticks += 5000; d.news(speed=30); d.frame()
+    check("after a gap in the pictures no time is told", d.c.sport_sprint_ms() == 0, d.c.sport_sprint_ms())
+    show = sport_at(D.PAGE_SHOW, 24000, 0)
+    check("the show has a made-up drive and says so, though nobody asked for one, and goes to the next page by itself", show.frame()[0] == sport_at(D.PAGE_RANGE, 24000).frame()[0])
+    d = sport_at(D.PAGE_SPORT, 0)
+    d.ticks = 0xFFFFFFFF - 5000
+    for _ in range(100): d.ticks += 125; d.frame()
+    check("the unit's clock may run over", d.frame()[0] != bytes(W * H * 4))
 
 
 # ---------------------------------------------------------------- one run on the played driver display
@@ -490,7 +571,7 @@ def rules():
     r = Rules()
     s = r.state()
     check("at the start: idle, not locked, the calibration page, nothing asked of the unit", s["phase"] == "idle" and s["locked"] == 0 and s["page"] == 0 and r.pages == [0]
-          and r.calls == [] and s["longOffered"] == 0 and s["version"] == "0.1.0-beta", (s, r.calls))
+          and r.calls == [] and s["longOffered"] == 0 and s["version"] == "0.2.0-beta", (s, r.calls))
     check("and the position is not wanted for the calibration page", LIB.run_wants_position() == 0)
     r.beat(); r.beat(shown=0)
     check("time alone starts nothing", r.calls == [] and r.state()["phase"] == "idle")
@@ -624,6 +705,7 @@ def rules():
 
 if __name__ == "__main__":
     pictures()
+    sport()
     run()
     every_call()
     rules()

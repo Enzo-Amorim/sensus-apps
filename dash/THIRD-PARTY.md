@@ -10,6 +10,9 @@ contributors. This file lists what comes from others, in the package and in the 
 | The way onto the driver display, from sensus-slint's DIM Test | AYastrebov, `apps/dim-test/host/dim.h` at commit `4fe9b8f` | MIT (`SPDX-License-Identifier: MIT` at its top) | inside `dash.exe`: `host/gfx_unit.c` (which functions of `GraphicsLib.dll` and EGL are called, with which arguments, and the two records) and `core/out.c` (the order of the steps and its cautions) are adapted from it. The texture, the shaders, the function table, the rules around a run and all the tests are new here | the heads of those two files; text 2 below |
 | Reading the car's position and clock, from sensus-slint | AYastrebov, `apps/slint-showcase/host/net/net.c` at commit `4fe9b8f` | MIT | inside `dash.exe`: `host/gps.c`, those parts of that file unchanged but for the log's prefix | the head of `host/gps.c`; text 2 below |
 | The letters: Inter | The Inter Project Authors, https://github.com/rsms/inter | SIL Open Font License 1.1 | inside `dash.exe`, as pictures of the letters in three sizes (`core/font_data.c`, written by `tools/make-font.py`). The font file itself is not in the package or the source | text 3 below |
+| The letters of the sport pages: Noto Serif Display | Google, https://github.com/google/fonts | SIL Open Font License 1.1 | inside `dash.exe`, as pictures of the letters in three sizes (`core/font_sport.c`, written by `tools/make-font.py`). The font file itself is not in the package or the source | text 3 below |
+| The kanji of the sport pages: Noto Serif JP | Adobe and Google, https://github.com/google/fonts | SIL Open Font License 1.1 | inside `dash.exe`, as pictures of 19 different characters in three sizes (`core/font_sport.c`). The font file itself is not in the package or the source | text 3 below |
+| The small letters of the sport pages: Barlow Condensed SemiBold | The Barlow Project Authors, https://github.com/jpt/barlow, taken from https://github.com/google/fonts | SIL Open Font License 1.1 | inside `dash.exe`, as pictures of the letters in two sizes (`core/font_sport.c`). The font file itself is not in the package or the source | text 3 below |
 
 `vendor/README.md` says file by file what was taken and what was changed.
 
@@ -89,10 +92,23 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### 3. Inter
+### 3. SIL Open Font License 1.1: the four typefaces
+
+The copyright lines. For the two Noto typefaces the `OFL.txt` that comes with the font and the name table inside the
+font file say different things, so both are given. None of these files declares a Reserved Font Name.
+
+| Typeface | Copyright line | Where it is from |
+|---|---|---|
+| Inter | Copyright 2016-2023 The Inter Project Authors (https://github.com/rsms/inter) | |
+| Noto Serif Display | Copyright 2012 Google Inc. All Rights Reserved. | `OFL.txt` |
+| Noto Serif Display | Copyright 2016 Google Inc. All Rights Reserved. | name table of `NotoSerifDisplay.ttf` |
+| Noto Serif JP | Copyright 2012 Google Inc. All Rights Reserved. | `OFL.txt` |
+| Noto Serif JP | (c) 2017-2024 Adobe (http://www.adobe.com/). | name table of `NotoSerifJP.ttf` |
+| Barlow Condensed | Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow) | `OFL.txt` and name table |
+
+The licence:
 
 ```
-Copyright 2016-2023 The Inter Project Authors (https://github.com/rsms/inter)
 
 PREAMBLE
 The goals of the Open Font License (OFL) are to stimulate worldwide

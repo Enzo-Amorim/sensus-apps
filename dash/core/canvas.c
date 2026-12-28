@@ -62,11 +62,17 @@ typedef struct { int x0, y0, x1, y1; } span;                         /* the poin
 static int inside(const canvas *c, span *s, float x0, float y0, float x1, float y1)
 {
   s->x0 = (int)(x0 - 1); s->y0 = (int)(y0 - 1); s->x1 = (int)(x1 + 2); s->y1 = (int)(y1 + 2);
-  if (s->x0 < 0) s->x0 = 0;
-  if (s->y0 < 0) s->y0 = 0;
-  if (s->x1 > c->w) s->x1 = c->w;
-  if (s->y1 > c->h) s->y1 = c->h;
+  if (s->x0 < c->x0) s->x0 = c->x0;
+  if (s->y0 < c->y0) s->y0 = c->y0;
+  if (s->x1 > c->x1) s->x1 = c->x1;
+  if (s->y1 > c->y1) s->y1 = c->y1;
   return s->x0 < s->x1 && s->y0 < s->y1;
+}
+
+void cv_clip(canvas *c, int x, int y, int w, int h)
+{
+  c->x0 = x < 0 ? 0 : x; c->y0 = y < 0 ? 0 : y;
+  c->x1 = x + w > c->w ? c->w : x + w; c->y1 = y + h > c->h ? c->h : y + h;
 }
 
 void cv_clear(canvas *c, u32 colour)
@@ -154,6 +160,45 @@ void cv_triangle(canvas *c, float ax, float ay, float bx, float by, float cx, fl
     }
 }
 
+/* The distance from every edge, the smallest one counts. band 0: all of the shape. */
+static void poly(canvas *c, const float *xy, int n, float band, u32 colour)
+{
+  span s;
+  float a[8], b[8], k[8], r[8], x0 = xy[0], y0 = xy[1], x1 = x0, y1 = y0, area = 0;
+  int i, px, py, m = 0;
+  if (n < 3 || n > 8) return;
+  for (i = 0; i < n; i++) {
+    const float *p = xy + i * 2, *q = xy + (i + 1) % n * 2;
+    area += p[0] * q[1] - q[0] * p[1];
+    if (p[0] < x0) x0 = p[0];
+    if (p[0] > x1) x1 = p[0];
+    if (p[1] < y0) y0 = p[1];
+    if (p[1] > y1) y1 = p[1];
+  }
+  if (area == 0 || !inside(c, &s, x0, y0, x1, y1)) return;
+  for (i = 0; i < n; i++) {
+    const float *p = xy + i * 2, *q = xy + (i + 1) % n * 2;
+    float dx = q[0] - p[0], dy = q[1] - p[1], len = m_sqrt(dx * dx + dy * dy);
+    if (len < 0.001f) continue;
+    if (area < 0) len = -len;
+    a[m] = -dy / len; b[m] = dx / len; k[m] = -(a[m] * p[0] + b[m] * p[1]);
+    m++;
+  }
+  for (py = s.y0; py < s.y1; py++) {
+    for (i = 0; i < m; i++) r[i] = a[i] * ((float)s.x0 + 0.5f) + b[i] * ((float)py + 0.5f) + k[i];
+    for (px = s.x0; px < s.x1; px++) {
+      float d = r[0];
+      r[0] += a[0];
+      for (i = 1; i < m; i++) { if (r[i] < d) d = r[i]; r[i] += a[i]; }
+      if (d <= -0.5f || (band > 0 && d >= band + 0.5f)) continue;
+      d = clamp01(d + 0.5f) * (band > 0 ? clamp01(band - d + 0.5f) : 1);
+      put(c, px, py, colour, (u32)(d * 255 + 0.5f));
+    }
+  }
+}
+void cv_poly(canvas *c, const float *xy, int corners, u32 colour) { poly(c, xy, corners, 0, colour); }
+void cv_poly_line(canvas *c, const float *xy, int corners, float width, u32 colour) { if (width > 0) poly(c, xy, corners, width, colour); }
+
 /* ---- text ---- */
 static u32 next_code(const char **s)
 {
@@ -194,11 +239,11 @@ static int text_run(canvas *c, const cv_font *f, int x, int y, u32 colour, const
     ox = x + g->left + (adv - g->advance) / 2;
     for (gy = 0; gy < g->h; gy++) {
       int py = y + g->top + gy;
-      if (py < 0 || py >= c->h) continue;
+      if (py < c->y0 || py >= c->y1) continue;
       for (gx = 0; gx < g->w; gx++) {
         int px = ox + gx;
         u32 cover = f->bits[g->at + (u32)gy * g->w + (u32)gx];
-        if (cover && px >= 0 && px < c->w) put(c, px, py, colour, cover);
+        if (cover && px >= c->x0 && px < c->x1) put(c, px, py, colour, cover);
       }
     }
     x += adv;

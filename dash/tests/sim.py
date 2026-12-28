@@ -181,10 +181,10 @@ def long_first(name, exe):
 
 
 def never_started(name, exe):
-    log = run(name, f'{OPEN} --signal 1,command,3,1 --signal 2,command,3,2 --signal 3,command,3,0 --state 4,2 --state 5,3 --close-at 7', exe)
+    log = run(name, f'{OPEN} --signal 1,command,3,1 --signal 2,command,3,2 --signal 2.5,command,3,3 --signal 3,command,3,0 --state 4,2 --state 5,3 --close-at 7', exe)
     bad = faults(log, never=['begins', 'surface 1', 'step 1 library', '[dim]'])
     s = states(log)
-    expect(bad, 'the pages that were chosen', sorted({x['page'] for x in s}), sorted({x['page'] for x in s}) == [0, 1, 2])
+    expect(bad, 'the pages that were chosen', sorted({x['page'] for x in s}), sorted({x['page'] for x in s}) == [0, 1, 2, 3])
     expect(bad, 'a start in which Start was never tapped', display(log), frames(log) == 0 and 'layer off' in display(log) and all(x['phase'] == 'idle' for x in s))
     expect(bad, 'the mark', 'there', not mark(name))
     return bad
@@ -279,7 +279,7 @@ def stuck(name, exe):
 
 
 SCENES = {'test': test('a15'), 'test-a9': test('a9'), 'test-navigation': test('a15', nav=3), 'stop-then-long': stop_then_long, 'long-first': long_first,
-          'never-started': never_started, 'compass': page(1, 'compass'), 'trip': page(2, 'trip'), 'tile-closed': tile_closed, 'app-closed': app_closed,
+          'never-started': never_started, 'compass': page(1, 'compass'), 'trip': page(2, 'trip'), 'sport': page(3, 'sport'), 'tile-closed': tile_closed, 'app-closed': app_closed,
           'crash-then-locked': crash_then_locked, **{'fail-' + k: failing(k) for k in FAILS}, 'noflip': noflip, 'stuck': stuck}
 
 

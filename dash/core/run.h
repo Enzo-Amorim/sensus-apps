@@ -6,14 +6,14 @@
 #pragma once
 #include "out.h"
 
-#define RUN_VERSION "0.1.0-beta"
+#define RUN_VERSION "0.2.0-beta"
 enum { RUN_SHORT_MS = 20000, RUN_LONG_MS = 120000, RUN_OVER_MS = 5000, RUN_STALL_MS = 3000, RUN_GIVE_UP_MS = 5000 };
 
 enum { RUN_CMD_START = 1,      /* value 0: the short test; 1: the long run, only after a test that ended cleanly in this start */
        RUN_CMD_STOP,
        RUN_CMD_PAGE,           /* value: a RUN_PAGE_ */
        RUN_CMD_UNLOCK };       /* clears the lock that a run which did not end has left */
-enum { RUN_PAGE_FRAME, RUN_PAGE_COMPASS, RUN_PAGE_TRIP, RUN_PAGES };
+enum { RUN_PAGE_FRAME, RUN_PAGE_COMPASS, RUN_PAGE_TRIP, RUN_PAGE_SPORT, RUN_PAGES };
 enum { RUN_IDLE, RUN_RUNNING, RUN_ENDING, RUN_DONE, RUN_STOPPED, RUN_FAILED, RUN_STUCK, RUN_PHASES };
 
 typedef struct {
