@@ -13,6 +13,15 @@ with the car parked.
 | Nearby | Wikipedia articles about places around the car | 0.3.0-beta | This version, with new screens: not yet. 0.2.1 did, on a 2020 S60 T8 (IHU 3.2), 28 Dec 2026: it found the car's position, got places from Wikipedia and showed distances that looked right. 0.2.0 had shown wrong ones; [the cause](nearby/README.md#why-the-distances-were-wrong) is known and avoided |
 | Logs to USB | Copies the logs of the unit's homebrew apps, and what the unit wrote down about its last restarts, to a USB stick, so a crash can be read afterwards. Changes nothing on the unit | 0.2.0-beta | This version, with new screens and the unit's own records: not yet. 0.1.0 did, on a 2020 S60 T8 (IHU 3.2), 27 Dec 2026: it listed the logs and saved them to a stick |
 
+### Listed here, made by someone else
+
+| App | What it does | Version | Whose it is |
+|---|---|---|---|
+| Lysview | CarPlay and Android Auto in full view, with a dashboard | 2.0.2 | [Zephyre195](https://github.com/Zephyre195/lysviewv2.0), GPL 2.0. The index points at the package in the author's repository; no copy of it is kept here, and problems with it belong there |
+
+An app installed from this repository gets its updates from this index, so a newer Lysview shows up here later than at its
+author's. We have not tried this version in our own car yet.
+
 ## Install
 
 1. In Homebrew, open **Repositories** and add `Enzo-Amorim/sensus-apps`.

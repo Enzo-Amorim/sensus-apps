@@ -30,6 +30,21 @@
       "ihu": [
         "3.2"
       ]
+    },
+    {
+      "id": "0x000000B9",
+      "name": "Lysview",
+      "version": "2.0.2",
+      "versionCode": 13,
+      "summary": "By Zephyre195, not by us: CarPlay in full view. Listed here for a quick install, from the author's own repository. Beta: it can restart the unit. At your own risk.",
+      "author": "Zephyre195",
+      "url": "https://raw.githubusercontent.com/Zephyre195/lysviewv2.0/517243def330949964a091ffeaaa52421f356426/packages/0x000000B9-2.0.2.zip",
+      "size": 2415359,
+      "sha256": "338ec07c08c99d28befa5b035ce9f23c5a60661b13efbe0482d6614af27ef286",
+      "ihu": [
+        "3.2"
+      ],
+      "icon": "https://raw.githubusercontent.com/Zephyre195/lysviewv2.0/517243def330949964a091ffeaaa52421f356426/images/0x000000B9.png"
     }
   ]
 }
