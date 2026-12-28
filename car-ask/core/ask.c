@@ -5,8 +5,16 @@
 
 enum { TESTER = 0x0E80, ENGINE = 0x1630, HEAD = 8, ROOM = 256 };
 enum { M_REFUSED = 0x0000, M_LET_IN = 0x0005, M_LET_IN_ANSWER = 0x0006, M_ALIVE = 0x0007, M_ALIVE_ANSWER = 0x0008,
-       M_QUESTION = 0x8001, M_TAKEN = 0x8002, M_NOT_TAKEN = 0x8003 };
+       M_QUESTION = 0x8001, M_TAKEN = 0x8002, M_NOT_TAKEN = 0x8003, M_WHO_ANSWER = 0x0004, M_LINES_ANSWER = 0x4002 };
+enum { LOOK_MS = 3000, LOOK_MOST = 16, LOOK_AGAIN_MS = 2000, BUSY_MS = 10000, AGAIN_MS = 10000, TRIES = 2 };
+enum { FREE = 0x00, BUSY = 0x12 };                   /* the "further action" byte, as this car uses it */
 enum { WAIT_MS = 2000, PENDING_MS = 5000, MOST_MS = 20000, PACE_MS = 5000, REST_MS = 50 };
+
+/* The two questions by datagram, as they go: who are you (any version), how many lines are open. */
+static const u8 WHO[8] = { 0xFF, 0x00, 0x00, 0x01, 0, 0, 0, 0 };
+static const u8 LINES[8] = { 0x02, 0xFD, 0x40, 0x01, 0, 0, 0, 0 };
+/* What a look found; -1 where nothing was said. */
+typedef struct { int further, open, allowed; } gate;
 
 /* Everything that can be asked. Speed is first: a car that drives is asked nothing more. */
 static const struct { u16 id; u8 bytes; short times, by, plus; const char *name, *unit; } LIST[ASK_VALUES] = {
@@ -182,17 +190,145 @@ static void talk(void)
   over(ASK_ANSWERED, 0);
 }
 
+/* ---- the look before and between: two questions by datagram, no session ---- */
+/* One datagram of the answers. It is taken whole or not at all, and only the three numbers are kept of it. */
+static void heard(const u8 *p, u32 n, gate *g)
+{
+  u32 kind, size;
+  if (n < HEAD || p[1] != (u8)~p[0] || p[4] || p[5]) return;
+  kind = (u32)p[2] << 8 | p[3];
+  size = (u32)p[6] << 8 | p[7];
+  if (size != n - HEAD) return;
+  if (kind == M_WHO_ANSWER && (size == 32 || size == 33)) g->further = p[HEAD + 31];
+  if (kind == M_LINES_ANSWER && (size == 3 || size == 7)) { g->allowed = p[HEAD + 1]; g->open = p[HEAD + 2]; }
+}
+static void wipe(void) { volatile u8 *p = a.in; u32 i; for (i = 0; i < ROOM; i++) p[i] = 0; }   /* the chassis number was in there */
+static gate look(void)
+{
+  gate g = { -1, -1, -1 };
+  int sent = a.env->udp_send(WHO, sizeof WHO), many = 0;
+  sent |= a.env->udp_send(LINES, sizeof LINES);
+  if (sent) {
+    u32 from = a.env->ticks(), went;
+    while ((g.further < 0 || g.allowed < 0) && many < LOOK_MOST && (went = since(from)) < LOOK_MS && !a.env->stop()) {
+      int got = a.env->udp_recv(a.in, ROOM, LOOK_MS - went < 100 ? LOOK_MS - went : 100);
+      if (got < 0 || got > ROOM) break;
+      if (!got) continue;
+      many++;
+      heard(a.in, (u32)got, &g);
+      wipe();
+    }
+  }
+  wipe();
+  a.env->udp_close();
+  return g;
+}
+static int full(gate g) { return g.allowed > 0 && g.open >= g.allowed; }
+static int same(gate x, gate y) { return x.further == y.further && x.open == y.open && x.allowed == y.allowed; }
+static void tell(const char *when, gate g)
+{
+  char t[120];
+  u32 at = put(t, put(t, put(t, 0, "gateway "), when), ": ");
+  if (g.further < 0 && g.allowed < 0) at = put(t, at, "no answer");
+  else {
+    if (g.further < 0) at = put(t, at, "no word on busy");
+    else at = put(t, put_hex(t, put(t, at, g.further == FREE ? "free (0x" : g.further == BUSY ? "busy (0x" : "says (0x"), (u32)g.further, 2), ")");
+    if (g.allowed < 0) at = put(t, at, ", no word on its lines");
+    else at = put_int(t, put(t, put_int(t, put(t, at, ", lines open "), g.open), " of "), g.allowed);
+  }
+  a.env->log(t);
+}
+/* 0: asked to stop, and the conversation is over */
+static int stay(u32 ms)
+{
+  u32 from = a.env->ticks(), went;
+  while ((went = since(from)) < ms) {
+    if (a.env->stop()) return over(ASK_STOPPED, 0);
+    a.env->pause(ms - went < 100 ? ms - went : 100);
+  }
+  return a.env->stop() ? over(ASK_STOPPED, 0) : 1;
+}
+/* Looks, and while the module says it is busy looks again for ten seconds at the most. 1: go and connect.
+ * Who holds the line is not known. One "free" in the middle of a wait can be the moment between a line being closed
+ * and opened again: the line is not fought for. Only two answers in a row that say free end a wait; a look that nobody
+ * answers says nothing. */
+static int room(void)
+{
+  gate g = look(), said = g;
+  u32 from = a.env->ticks();
+  int spare = 0;
+  tell("before", g);
+  if (g.further == BUSY) {
+    a.s->wait = ASK_WAIT_BUSY;
+    for (;;) {
+      if (since(from) + LOOK_AGAIN_MS >= BUSY_MS) return over(ASK_BUSY, 0);
+      if (!stay(LOOK_AGAIN_MS)) return 0;
+      g = look();
+      if (!same(g, said) && g.further >= 0) { tell("while waiting", g); said = g; }
+      spare = g.further >= 0 && g.further != BUSY ? spare + 1 : 0;
+      if (spare == 2) break;
+    }
+    say("waited for the line, ms: ", (int)since(from));
+    a.s->wait = ASK_GOING;
+  }
+  return a.env->stop() ? over(ASK_STOPPED, 0) : 1;
+}
+/* One connection. 1: it was closed before the module answered. */
+static int visit(void)
+{
+  u32 from;
+  int e;
+  a.have = 0; a.began = a.env->ticks();
+  a.s->step = ASK_DOOR;
+  if ((e = a.env->open()) != 0) { say("no connection: ", e); over(ASK_NO_DOOR, e); return 0; }
+  a.env->log("connected");
+  from = a.env->ticks();
+  talk();
+  e = a.s->step == ASK_LET_IN && a.s->end == ASK_CLOSED;
+  if (e) {
+    char t[120];
+    int why = a.env->why();
+    u32 at = put(t, put_int(t, put(t, 0, "closed before an answer, after ms: "), (int)since(from)), why ? ", reset, error " : ", closed by the other side");
+    if (why) put_int(t, at, why);
+    a.env->log(t);
+  }
+  a.env->close();                                              /* on every way out: a tester that leaves without a word can keep the door shut for minutes */
+  return e;
+}
+/* The whole of one tap. */
+static void tap(void)
+{
+  gate g;
+  int i, busy = 0, spare = 0;
+  if (!room()) return;
+  for (i = 0; i < TRIES; i++) {
+    if (!visit()) return;
+    g = look();
+    tell("right after it was closed", g);
+    if (g.further == BUSY) busy = 1;                           /* its count of lines may still hold ours: not counted here */
+    if (g.further == FREE) spare = 1;
+    if (i + 1 == TRIES) break;
+    a.s->wait = ASK_WAIT_AGAIN;
+    a.s->end = ASK_OPEN; a.s->code = 0;
+    if (!stay(AGAIN_MS)) return;
+    g = look();
+    tell("10 s later", g);
+    if (g.further == BUSY || full(g)) busy = 1;
+    if (g.further == FREE) spare = 1;
+    if (a.env->stop()) { over(ASK_STOPPED, 0); return; }
+    a.s->wait = ASK_GOING;
+  }
+  if (busy || spare) a.s->end = busy ? ASK_BUSY : ASK_NOT_WANTED;       /* neither: it stays "closed" */
+}
+
 void ask_run(const ask_env *env, ask_state *s)
 {
   static const ask_state none;
-  int e;
   *s = none;
   a.env = env; a.s = s; a.have = 0; a.began = env->ticks();
   s->step = ASK_DOOR;
-  if ((e = env->open()) != 0) { say("no connection: ", e); over(ASK_NO_DOOR, e); return; }
-  env->log("connected");
-  talk();
-  env->close();                                                /* on every way out: a tester that leaves without a word can keep the door shut for minutes */
-  say("closed. how far it came: ", s->step); say("how it ended: ", s->end); say("reason: ", s->code);
+  tap();
+  s->wait = ASK_GOING;
+  say("over. how far it came: ", s->step); say("how it ended: ", s->end); say("reason: ", s->code);
   if (s->answers) { say("answers in the last part: ", (int)s->answers); say("in ms: ", (int)s->pace_ms); say("the slowest, ms: ", (int)s->longest_ms); }
 }

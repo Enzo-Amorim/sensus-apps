@@ -3,7 +3,10 @@
  * damaged ones and plain noise, late, cut up and glued together, on a clock that may wrap around. Built with the
  * compiler's checks for memory and for undefined behaviour (make fuzz). After every round it must hold that
  *   - the conversation came to an end, in at most MOST_MS of its own clock and a bounded number of calls,
- *   - close was called exactly once if open went well, never otherwise, and nothing was sent or heard after it,
+ *   - at most two connections, close called exactly once for each open that went well, never otherwise, and nothing
+ *     sent or heard without one,
+ *   - by datagram only the two standard questions, never while connected, each look closed, and no connection while
+ *     the gateway's last word was that it is busy,
  *   - every message sent is routing activation, the answer to an alive check, or "read one of the six values",
  *   - no question was sent before something had come in since the one before; where nothing is damaged, none before
  *     all that answered the one before had been taken (with a doubled or made-up answer the module can be a step
@@ -16,7 +19,7 @@
 #include <string.h>
 #include "../core/ask.h"
 
-enum { MOST_MS = 26000, MOST_CALLS = 200000, PIPE = 4096 };
+enum { MOST_MS = 140000, MOST_CALLS = 200000, PIPE = 4096 };
 static const u16 ids[ASK_VALUES] = { 0xF40D, 0xF40C, 0xF405, 0xF40B, 0xF45B, 0xF442 };
 static const u8 sizes[ASK_VALUES] = { 1, 2, 1, 1, 1, 2 };
 
@@ -26,7 +29,10 @@ static u32 below(u32 n) { return n ? rnd() % n : 0; }
 
 static u8 pipe_[PIPE];
 static u32 held, now_, began, calls, sends, damage, noise, delay, stop_after, close_after, send_fails, open_error;
-static int opens, closes, stopped, heard, asked_one, clean;
+static int opens, closes, stopped, heard, asked_one, clean, live, looking;
+/* the gateway: what of its datagrams is still to come in this look, its last word on busy, and how it behaves */
+static u32 grams, gate_busy, gate_mute;
+static int said_busy;
 static const char *broke;
 static void stop(const char *why) { if (!broke) broke = why; }
 static void count(void)
@@ -77,14 +83,56 @@ static void answer(const u8 *q)
 }
 
 /* ---- ask_env ---- */
-static int e_open(void) { if (opens++) stop("opened twice"); return (int)open_error; }
+static int e_open(void)
+{
+  if (live || looking) stop("opened while something was open");
+  if (opens >= 2) stop("a third connection");
+  if (!opens && said_busy) stop("connected while the gateway said busy");
+  opens++; held = 0; asked_one = heard = 0;
+  if (open_error) return (int)open_error;
+  live = 1;
+  return 0;
+}
+static int e_why(void) { return below(2) ? 0 : 10054; }
+static int e_udp_send(const u8 *p, u32 n)
+{
+  static const u8 who[8] = { 0xFF, 0, 0, 1 }, lines[8] = { 2, 0xFD, 0x40, 1 };
+  count();
+  if (live) stop("a datagram while connected");
+  if (n != 8 || (memcmp(p, who, 8) && memcmp(p, lines, 8))) stop("a datagram that may not be sent");
+  if (!looking) { looking = 1; grams = below(100) < gate_mute ? 0 : 3; }
+  return below(50) != 0;
+}
+static int e_udp_recv(u8 *p, u32 room, u32 ms)
+{
+  u8 m[64] = { 2, 0xFD };
+  u32 n, k;
+  count();
+  if (!looking) stop("a datagram heard without a question");
+  if (ms > 100) stop("asked to wait longer than a tenth of a second");
+  if (below(200) == 0) return -1;
+  if (!grams || below(3) == 0) { now_ += ms; return 0; }
+  grams--; now_ += below(30);
+  if (grams & 1) {                                              /* who are you */
+    u8 b = below(100) < gate_busy ? 0x12 : below(20) ? 0 : (u8)rnd();
+    m[3] = 4; m[7] = 33; m[39] = b; n = 41;
+    for (k = 8; k < 39; k++) m[k] = (u8)rnd();
+    said_busy = b == 0x12;
+  } else { m[2] = 0x40; m[3] = 2; m[7] = 3; m[9] = (u8)below(3); m[10] = (u8)below(3); n = 11; }
+  if (below(1000) < damage) { said_busy = 0; for (k = 1 + below(4); k; k--) m[below(n)] = (u8)rnd(); if (below(3) == 0) n = below(64); }
+  if (n > room) return -1;
+  memcpy(p, m, n);
+  return (int)n;
+}
+static void e_udp_close(void) { if (live) stop("a look while connected"); looking = 0; }
+static void e_pause(u32 ms) { count(); if (ms > 100) stop("a pause longer than a tenth of a second"); now_ += ms; }
 static int e_send(const u8 *p, u32 n)
 {
   static const u8 routing[15] = { 2, 0xFD, 0, 5, 0, 0, 0, 7, 0x0E, 0x80, 0, 0, 0, 0, 0 };
   static const u8 alive[10] = { 2, 0xFD, 0, 8, 0, 0, 0, 2, 0x0E, 0x80 };
   static const u8 question[13] = { 2, 0xFD, 0x80, 1, 0, 0, 0, 7, 0x0E, 0x80, 0x16, 0x30, 0x22 };
   count();
-  if (!opens || open_error || closes) stop("sent without an open connection");
+  if (!live) stop("sent without an open connection");
   sends++;
   if (stop_after && sends >= stop_after) stopped = 1;
   if (send_fails && sends >= send_fails) return 0;
@@ -110,7 +158,7 @@ static int e_recv(u8 *p, u32 room, u32 ms)
 {
   u32 n, i;
   count();
-  if (!opens || open_error || closes) stop("heard without an open connection");
+  if (!live) stop("heard without an open connection");
   if (!room) stop("asked to hear into no room");
   if (ms > 100) stop("asked to wait longer than a tenth of a second");
   if (close_after && sends >= close_after && below(3) == 0) return -1;
@@ -125,7 +173,7 @@ static int e_recv(u8 *p, u32 room, u32 ms)
   heard = 1;
   return (int)n;
 }
-static void e_close(void) { closes++; }
+static void e_close(void) { if (!live) stop("closed what was not open"); live = 0; closes++; }
 static u32 e_ticks(void) { count(); return now_; }
 static void e_log(const char *line)
 {
@@ -137,14 +185,17 @@ static int e_stop(void) { return stopped; }
 
 int main(int argc, char **argv)
 {
-  static const ask_env env = { e_open, e_send, e_recv, e_close, e_ticks, e_log, e_stop };
-  u32 rounds = argc > 1 ? (u32)strtoul(argv[1], 0, 10) : 1000, r, ends[ASK_STOPPED + 1] = { 0 };
+  static const ask_env env = { e_open, e_send, e_recv, e_close, e_ticks, e_log, e_stop,
+                               e_why, e_udp_send, e_udp_recv, e_udp_close, e_pause };
+  u32 rounds = argc > 1 ? (u32)strtoul(argv[1], 0, 10) : 1000, r, ends[ASK_NOT_WANTED + 1] = { 0 };
   unsigned long long first = argc > 2 ? strtoull(argv[2], 0, 10) : 20261227;
   for (r = 0; r < rounds; r++) {
     ask_state s;
     seed = first + r * 7919ULL;
     held = calls = sends = 0;
-    opens = closes = stopped = heard = asked_one = 0;
+    opens = closes = stopped = heard = asked_one = live = looking = said_busy = 0;
+    gate_busy = below(4) ? 0 : below(3) ? 60 : 100;
+    gate_mute = below(4) ? 5 : 100;
     damage = below(2) ? below(15) : below(3) ? 0 : below(400);
     noise = below(6) ? 0 : 1 + below(below(2) ? 5 : 500);
     delay = below(4) ? below(10) : below(100);
@@ -156,13 +207,13 @@ int main(int argc, char **argv)
     clean = !damage && !noise;
     if (!clean && below(50) == 0) { u8 b[PIPE]; u32 i, n = 1 + below(600); for (i = 0; i < n; i++) b[i] = (u8)rnd(); feed(b, n); }   /* noise before anything */
     ask_run(&env, &s);
-    if (closes != (open_error ? 0 : 1) || opens != 1) stop("close was not called exactly once for an open that went well");
+    if (closes != (open_error ? 0 : opens) || live || looking) stop("close was not called exactly once for an open that went well");
     if (now_ - began > MOST_MS) stop("it took longer than it may");
-    if (s.end <= ASK_OPEN || s.end > ASK_STOPPED || s.step <= ASK_NOT || s.step > ASK_DONE) stop("an end or a step that there is not");
+    if (s.end <= ASK_OPEN || s.end > ASK_NOT_WANTED || s.step <= ASK_NOT || s.step > ASK_DONE) stop("an end or a step that there is not");
     else ends[s.end]++;
     if (broke) { printf("round %u (seed %llu): %s\n", r, first + r * 7919ULL, broke); return 1; }
   }
-  printf("%u modules made by chance (answered %u, no door %u, silent %u, not let in %u, not passed %u, refused %u, closed %u, garbled %u, moves %u, stopped %u): nothing that must not happen happened\n",
-         rounds, ends[1], ends[2], ends[3], ends[4], ends[5], ends[6], ends[7], ends[8], ends[9], ends[10]);
+  printf("%u modules made by chance (answered %u, no door %u, silent %u, not let in %u, not passed %u, refused %u, closed %u, garbled %u, moves %u, stopped %u, busy %u, not wanted %u): nothing that must not happen happened\n",
+         rounds, ends[1], ends[2], ends[3], ends[4], ends[5], ends[6], ends[7], ends[8], ends[9], ends[10], ends[11], ends[12]);
   return 0;
 }

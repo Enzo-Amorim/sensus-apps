@@ -8,9 +8,9 @@ import json
 VALUES = [("Speed", "km/h", 0), ("Engine speed", "rpm", 8000), ("Coolant", "\u00b0C", 500), ("Manifold pressure", "kPa", 1000), ("Hybrid battery", "%", 501), ("12 V supply", "V", 144)]
 
 
-def state(end=0, step=0, code=0, busy=0, asked=1, values=0, answers=0, pace=0, longest=0, way=1):
+def state(end=0, step=0, code=0, busy=0, asked=1, values=0, answers=0, pace=0, longest=0, way=1, wait=0):
     rows = [{"n": n, "u": u, "has": int(i < values), "t": t if i < values else 0} for i, (n, u, t) in enumerate(VALUES)]
-    return dict(v=1, asked=asked, busy=busy, step=step, end=end, code=code, way=way, answers=answers, pace=pace, longest=longest, rows=rows)
+    return dict(v=1, asked=asked, busy=busy, step=step, end=end, code=code, way=way, wait=wait, answers=answers, pace=pace, longest=longest, rows=rows)
 
 
 REST = state(asked=0)
@@ -18,7 +18,9 @@ GOOD = [state(busy=1, step=1), state(busy=1, step=2), state(busy=1, step=3), sta
         state(end=1, step=6, values=6, answers=71, pace=5010, longest=48)]
 ENDS = {"no-module": state(end=2, step=1, code=10060), "shut": state(end=2, step=1, code=10061), "firewall": state(end=2, step=1, code=10013), "mute": state(end=3, step=2), "silent": state(end=3, step=3),
         "stranger": state(end=4, step=2), "no-way": state(end=5, step=3, code=3), "refuses": state(end=6, step=5, code=0x31), "closed": state(end=7, step=4, values=2), "garbled": state(end=8, step=3),
-        "drives": state(end=9, step=3, values=1), "stopped": state(end=10, step=4, values=2)}
+        "drives": state(end=9, step=3, values=1), "stopped": state(end=10, step=4, values=2),
+        "busy": state(end=11, step=1), "not-wanted": state(end=12, step=2)}
+WAITS = {"busy": state(busy=1, step=1, wait=1), "again": state(busy=1, step=2, wait=2)}
 
 
 def options(argv):

@@ -3,7 +3,7 @@
 // centre screen? Under it, in plain words, how far the question came, and the values if any came. It reads the state
 // that host/glue.c makes of core/ask.h and asks for one thing: command(1, 0), ask the car now.
 //
-//   {"v":1,"asked":1,"busy":0,"step":6,"end":1,"code":0,"way":0,"answers":80,"pace":5000,"longest":41,
+//   {"v":1,"asked":1,"busy":0,"step":6,"end":1,"code":0,"way":0,"wait":0,"answers":80,"pace":5000,"longest":41,
 //    "rows":[{"n":"Speed","u":"km/h","has":1,"t":0}, ...]}          t: tenths of the unit
 import QtQuick 2.0
 import "Look.js" as Look
@@ -26,6 +26,7 @@ Item {
     property int step: number("step")
     property int end: number("end")
     property int code: number("code")
+    property int waiting: number("wait")
     property var rows: []
 
     function number(name) { return st !== null && typeof st[name] === "number" ? st[name] : 0 }
@@ -51,15 +52,17 @@ Item {
     property string answer: large()
     function large() {
         if (!known) return "Starting"
-        if (busy) return "Asking"
+        if (busy) return waiting > 0 ? "Waiting" : "Asking"
         if (!asked) return "Ready"
-        return end === 1 ? "It answers" : end === 9 ? "Car moves" : end === 10 ? "Stopped" : "No answer"
+        return end === 1 ? "It answered" : end === 11 ? "Line taken" : end === 9 ? "Car moves" : end === 10 ? "Stopped" : "No answer"
     }
     function line() {
         if (!known) return ""
+        if (busy && waiting === 1) return "The line is taken. Waiting."
+        if (busy && waiting === 2) return "The car closed the line. Asking once more in 10 seconds."
         if (busy) return step < 2 ? "Looking for the car's module..." : step === 2 ? "The module is there. Asking to be let in..."
                        : step < 5 ? "Let in. Asking the engine's computer..." : "Values come. Counting how many a second..."
-        if (!asked) return "Parked, ignition on, no OBD cable plugged in. It reads six values and changes nothing. About 10 seconds."
+        if (!asked) return "Parked, ignition on, no OBD cable plugged in. It reads six values and changes nothing. About 10 seconds, up to 40 if the line is taken or the car closes it."
         if (end === 1) return perSecond() + " answers a second, the slowest took " + number("longest") + " ms."
         if (end === 2) return code === 10013 ? "The unit's own firewall does not let this app through."
                             : code === 10061 ? "The car's module is there, but this door is shut (10061)."
@@ -68,7 +71,9 @@ Item {
         if (end === 4) return "The module does not accept a question from the centre screen (" + hex(code) + ")."
         if (end === 5) return "The module does not pass the question on to the engine (" + hex(code) + ")."
         if (end === 6) return "The engine's computer answers, and says no (" + hex(code) + ")."
-        if (end === 7) return "The car's module closed the conversation."
+        if (end === 7) return step === 2 ? "The car did not say if the line is free." : "The car's module closed the conversation."
+        if (end === 11) return "The line is taken."
+        if (end === 12) return "The line is free, but the car closed the conversation."
         if (end === 8) return "What came back makes no sense."
         if (end === 9) return "This test is for a parked car. Nothing more was asked."
         return "Stopped."

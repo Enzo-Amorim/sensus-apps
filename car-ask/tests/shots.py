@@ -28,7 +28,8 @@ def check(what, ok, more=""):
 # end -> the large words, and a piece of the sentence under them
 SAYS = {"no-module": ("No answer", "(10060)"), "shut": ("No answer", "this door is shut"), "firewall": ("No answer", "own firewall"), "mute": ("No answer", "nobody speaks"), "silent": ("No answer", "no value comes back"),
         "stranger": ("No answer", "from the centre screen (0x00)"), "no-way": ("No answer", "does not pass the question on"), "refuses": ("No answer", "says no (0x31)"), "closed": ("No answer", "closed the conversation"),
-        "garbled": ("No answer", "makes no sense"), "drives": ("Car moves", "for a parked car"), "stopped": ("Stopped", "Stopped.")}
+        "garbled": ("No answer", "makes no sense"), "drives": ("Car moves", "for a parked car"), "stopped": ("Stopped", "Stopped."),
+        "busy": ("Line taken", "The line is taken."), "not-wanted": ("No answer", "The line is free, but the car closed the conversation.")}
 
 
 def main():
@@ -61,7 +62,7 @@ def main():
         for _ in range(3): step(); sc.wait(0.1)
         looks(where + "2-asking")
         step(); step(); sc.wait(0.1)
-        check(where + "values: the large words, and how often", sc.large() == "It answers" and sc.says("14 answers a second") and sc.says("48 ms"), sc.texts())
+        check(where + "values: the large words, and how often", sc.large() == "It answered" and sc.says("14 answers a second") and sc.says("48 ms"), sc.texts())
         if not tile:
             t = sc.texts()
             want = ["0.0 km/h", "800.0 rpm", "50.0 \u00b0C", "100.0 kPa", "50.1 %", "14.4 V"]
@@ -72,6 +73,16 @@ def main():
             sc.wait(0.1)
             check(where + end + ": " + large + ", and why", sc.large() == large and sc.says(words), sc.texts())
             looks(where + "4-" + end)
+        for name, words in (("busy", "The line is taken. Waiting."), ("again", "once more in 10 seconds")):
+            host.show(pchost.WAITS[name])
+            sc.wait(0.1)
+            check(where + "while it waits, " + name, sc.large() == "Waiting" and sc.says(words), sc.texts())
+            looks(where + "5-waiting-" + name)
+        host.show(pchost.state(asked=1, end=7, step=2))
+        sc.wait(0.1)
+        check(where + "closed with no word from the module: says so", sc.says("did not say if the line is free"), sc.texts())
+        looks(where + "5-closed-unknown")
+        host.show(pchost.ENDS["stopped"])
         check(where + "it can be asked again", sc.says("Ask again") and sc.tap("go") and host.asks == asks + 2)
     host.show(pchost.REST)
     sc.place(False)

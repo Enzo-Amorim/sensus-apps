@@ -60,7 +60,7 @@ def main():
                                                             "qml/App.qml", "qml/Look.js", "qml/Tap.qml", "qml/Words.qml", "qml/main.qml", "store.json", "tile.png"]), (code, names, said))
     check("the program in it is the one that was built", sha(os.path.join(folder, "askthecar.exe")) == sha(EXE))
     code, said = run("check", folder)
-    check("the folder passes its check", code == 0 and "is in order: package 0x000000AB \"Ask the Car\", version 1 (0.1.0-beta), 14 files" in said and "PE for Thumb, subsystem 9" in said, said)
+    check("the folder passes its check", code == 0 and "is in order: package 0x000000AB \"Ask the Car\", version 2 (0.2.0-beta), 14 files" in said and "PE for Thumb, subsystem 9" in said, said)
     text = open(os.path.join(folder, "ManifestFile.ini"), "rb").read().decode("utf-16")
     check("the manifest names the app and no service", 'PackageID = 0x000000AB' in re.sub(r" +", " ", text) and '"askthecar.exe"' in text and "ServiceProcessName" not in text, text[:300])
     for what, damage in (("a folder without main.qml", lambda d: os.remove(os.path.join(d, "qml", "main.qml"))),
@@ -95,13 +95,13 @@ def main():
     app = index["apps"][0]
     packed = os.path.join(repo, *app["url"].split("/"))
     check("the repository lists the app with what Homebrew reads", code == 0 and index["format"] == 1 and (app["id"], app["name"], app["version"], app["versionCode"], app["ihu"]) ==
-          ("0x000000AB", "Ask the Car", "0.1.0-beta", 1, ["3.2"]) and app["url"] == "packages/0x000000AB-0.1.0-beta.zip", app)
+          ("0x000000AB", "Ask the Car", "0.2.0-beta", 2, ["3.2"]) and app["url"] == "packages/0x000000AB-0.2.0-beta.zip", app)
     check("size and sha256 are those of the package", app["size"] == os.path.getsize(packed) and app["sha256"] == sha(packed), app)
     code, said = run("repo", folder, repo)
     check("the same version again takes the place of the first", code == 0 and len(json.load(open(os.path.join(repo, "spappstore.json")))["apps"]) == 1, said)
 
     # ---- the file for the stick
-    vbf = os.path.join(work, "AskTheCar_v0.1.0-beta.vbf")
+    vbf = os.path.join(work, "AskTheCar_v0.2.0-beta.vbf")
     code, said = run("usb", folder, os.path.join(work, "x.vbf"), "--spappstore", os.path.join(work, "no-such-clone"))
     check("without Homebrew's tool there is no file, and the reason is said", code != 0 and "deploy-vbf.py was not found" in said and not os.path.exists(os.path.join(work, "x.vbf")), said)
     try:
@@ -145,13 +145,13 @@ def main():
         build = os.path.join(work, "build")
         os.makedirs(build)
         shutil.copy(vbf, build)
-        shutil.copy(one, os.path.join(build, "askthecar-0.1.0-beta.zip"))
+        shutil.copy(one, os.path.join(build, "askthecar-0.2.0-beta.zip"))
         shutil.copytree(repo, os.path.join(build, "repo"))
         dist = os.path.join(work, "dist")
         code, said = run("dist", build, dist)
         readme = open(os.path.join(dist, "README.txt"), encoding="utf-8").read() if code == 0 else ""
-        check("dist holds the file for the stick, the zip, the repository and a README", code == 0 and sorted(os.listdir(dist)) == ["AskTheCar_v0.1.0-beta.vbf", "README.txt", "askthecar-0.1.0-beta.zip", "repo"], said)
-        check("the README names the sums of the files it lies beside", sha(os.path.join(dist, "AskTheCar_v0.1.0-beta.vbf")) in readme and sha(os.path.join(dist, "askthecar-0.1.0-beta.zip")) in readme)
+        check("dist holds the file for the stick, the zip, the repository and a README", code == 0 and sorted(os.listdir(dist)) == ["AskTheCar_v0.2.0-beta.vbf", "README.txt", "askthecar-0.2.0-beta.zip", "repo"], said)
+        check("the README names the sums of the files it lies beside", sha(os.path.join(dist, "AskTheCar_v0.2.0-beta.vbf")) in readme and sha(os.path.join(dist, "askthecar-0.2.0-beta.zip")) in readme)
         check("and says: into a folder, not the root; never run in a car; how to get rid of it", "INTO THAT FOLDER" in readme and "NOTHING HERE HAS RUN IN A CAR" in readme and "Uninstall" in readme and conf["PackageID"] in readme)
         junk = os.path.join(work, "mine")
         os.makedirs(junk)

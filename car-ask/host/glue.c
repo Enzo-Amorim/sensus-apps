@@ -12,6 +12,7 @@ static ask_state state;                                  /* written by the secon
 static volatile int busy, stop, way, asked;
 
 /* ---- the second thread ---- */
+static void env_pause(u32 ms) { Sleep(ms); }
 static void env_log(const char *s)
 {
   wchar_t w[128];
@@ -34,7 +35,8 @@ static u32 env_ticks(void) { return GetTickCount(); }
 static int env_stop(void) { return stop; }
 static DWORD work(void *none)
 {
-  static const ask_env env = { env_open, door_send, door_recv, door_close, env_ticks, env_log, env_stop };
+  static const ask_env env = { env_open, door_send, door_recv, door_close, env_ticks, env_log, env_stop,
+                               door_why, door_udp_send, door_udp_recv, door_udp_close, env_pause };
   (void)none;
   ask_run(&env, &state);
   __atomic_store_n(&busy, 0, __ATOMIC_RELEASE);
@@ -77,7 +79,7 @@ const wchar_t *glue_state(unsigned *n)
   static wchar_t now[STATE], sent[STATE];
   unsigned at, i;
   at = pair(now, text(now, 0, "{\"v\":1"), "asked", asked);
-  at = pair(now, at, "busy", busy); at = pair(now, at, "step", state.step); at = pair(now, at, "end", state.end); at = pair(now, at, "code", state.code); at = pair(now, at, "way", way);
+  at = pair(now, at, "busy", busy); at = pair(now, at, "step", state.step); at = pair(now, at, "end", state.end); at = pair(now, at, "code", state.code); at = pair(now, at, "way", way); at = pair(now, at, "wait", state.wait);
   at = pair(now, at, "answers", (int)state.answers); at = pair(now, at, "pace", (int)state.pace_ms); at = pair(now, at, "longest", (int)state.longest_ms);
   at = text(now, at, ",\"rows\":[");
   for (i = 0; i < ASK_VALUES; i++) {
@@ -109,6 +111,6 @@ void glue_end(void)
 {
   int i;
   stop = 1;
-  for (i = 0; i < 120 && __atomic_load_n(&busy, __ATOMIC_ACQUIRE); i++) Sleep(25);      /* up to three seconds, for the goodbye */
+  for (i = 0; i < 160 && __atomic_load_n(&busy, __ATOMIC_ACQUIRE); i++) Sleep(25);      /* up to four seconds: a look or a connection may be under way */
   if (busy) ihu_log(L"[glue] closed in the middle of a conversation");
 }
