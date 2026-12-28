@@ -42,6 +42,8 @@ Have **Logs to USB** installed and a USB stick with you. Allow ten minutes in wh
 4. Leave the picture on **Frame**. Tap **Start test (20 s)** once, and look at the driver display.
 5. Take a photo of the driver display while the picture is there, and one of the centre screen after the test.
 6. When the panel says **The test ended by itself**, look at the driver display again: is the map back?
+   **A black area where the map was is expected** and is no fault: the map comes back when the navigation draws it again.
+   Move the map on the centre screen or start a route. Do not restart the unit for it.
 7. Open **Logs to USB**, put the stick in, save. Do this whatever happened, and before anything else.
 8. Stop there for the first day. The longer run and the other pictures are for after the log of a clean first test
    has been read.
