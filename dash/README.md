@@ -89,9 +89,10 @@ whether the colours and the way up are right, and what the panel says.
 
 ## If something goes wrong
 
-* **The screens freeze, go black, or the unit restarts by itself.** Hold the **home button under the centre screen for
-  about 20 seconds** until the unit restarts. **Do not open Dash again before the logs are saved.** Open **Logs to
-  USB** and save them first.
+* **The screens freeze, go black, or the unit restarts by itself.** Unplug the phone and wait two minutes. If it is still
+  frozen, **lock the car, take the key away and wait five minutes**. (The app itself still says to hold the home button for
+  about 20 seconds: that is not proven on the car this was made for.) **Do not open Dash again before the logs are saved.**
+  Open **Logs to USB** and save them first.
 * **The panel says "The display does not answer".** Leave the app. If the driver display stays wrong, restart the unit
   as above. Save the logs.
 * **The picture stays on the driver display after the end.** Restart the unit as above. Save the logs.

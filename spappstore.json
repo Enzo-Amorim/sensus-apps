@@ -60,17 +60,17 @@
     {
       "id": "0x000000AA",
       "name": "Apex",
-      "version": "0.1.1-beta",
-      "versionCode": 2,
-      "summary": "Beta, not run in a car yet: CarPlay in full size by cable, and a sport dashboard behind the wheel. Close Lysview and Dash first. Try it parked.",
+      "version": "0.1.2-beta",
+      "versionCode": 3,
+      "summary": "Beta, this version has not run in a car yet: CarPlay in full size by cable, and a sport dashboard behind the wheel, now with live rpm. Close Lysview and Dash first. Try it parked.",
       "author": "Enzo Amorim",
-      "url": "https://raw.githubusercontent.com/Enzo-Amorim/apex/4d32eac70d63a3cded964ec840bfe061e2d36a5b/packages/0x000000AA-0.1.1-beta.zip",
-      "size": 679891,
-      "sha256": "a6416461a7e44535cacf73fde76393df50d0cb9b6c03cdc4353b0da511eaa4a0",
+      "url": "https://raw.githubusercontent.com/Enzo-Amorim/apex/565c158f24ef39705434666f6c1e11b3454fb185/packages/0x000000AA-0.1.2-beta.zip",
+      "size": 696004,
+      "sha256": "744502355c8499098dddcadb0d71537a3292b0d4b16858a21e63e79da2553ab0",
       "ihu": [
         "3.2"
       ],
-      "icon": "https://raw.githubusercontent.com/Enzo-Amorim/apex/4d32eac70d63a3cded964ec840bfe061e2d36a5b/assets/icon.png"
+      "icon": "https://raw.githubusercontent.com/Enzo-Amorim/apex/565c158f24ef39705434666f6c1e11b3454fb185/assets/icon.png"
     },
     {
       "id": "0x000000AB",
