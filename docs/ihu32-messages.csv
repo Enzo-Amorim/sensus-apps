@@ -1,0 +1,225 @@
+id,name,name_from,meaning,values,bytes,receiver,state
+1204,WheelPulses,read in code,"pulses of each wheel, blocks of 5 samples","kind in the high half of b0; kind 4: time 4 bytes, state, then 4 wheels, FF = not valid",variable,Navi,code only
+120A,ExternalGyro,read in code,"turn rate sensor, 5 samples","b0 0 or 1 = layout; layout 1: time 4 bytes, value 2 bytes, second value 2 bytes",variable,Navi,code only
+120C,WheelPulses stored,read in code,"as 1204, stored samples from start up, count in b2",,variable,Navi,code only
+120D,ExternalGyro stored,read in code,"as 120A, stored samples, count in b2",,variable,Navi,code only
+120E,SteeringAngle,read in code,"steering angle, 10 samples; which of the two steering blocks this is guess",,variable,Navi,code only
+1290,AverageSpeed,read in code,average speed of the trip computer,"b0 b1 value, high first; b2 unit; scale and unit code not checked (0 = km/h guess from B38E)",3,QtArbiter,code only
+5382,RVCSVSHighStart,read in code,"early start of the rear camera; handler exists, table names no receiver",,3,none,code only
+5383,ShiftPositionInfo,read in code,gear selector,"0 and 3 = P or N, 1 = D, 2 = R",1,HMIManager Navi CamEvRecv AndroidAuto,watched live in my car
+5384,SystemStatusInfo,read in code,camera system status,first byte 0 to 3,2,HMIManager CamEvRecv,arrives in my car
+5385,(camera state) / ViewModeInfo,read in code,one byte kept; its arrival starts the check for camera faults,meaning of the values unknown,1,HMIManager Diag CamEvRecv,arrives in my car
+5386,DoorStatusInfo,read in code,doors,"a nibble per door: b0 high and low = front pair, b1 high and low = rear pair, b2 low = tail; 2 = closed guess (all records parked say 2222)",3,HMIManager QtArbiter,arrives in my car
+5387,MirrorStatusInfo,read in code,door mirrors,"two nibbles, left and right; 1 = one state, 2 to 4 = other",1,HMIManager,arrives in my car
+5388,APActiveStatusInfo,read in code,park assist pilot active,0 or 1,1,HMIManager,code only
+5389,TrailerConnectionStatusInfo,read in code,trailer connected,1 = connected,1,HMIManager,arrives in my car
+538A,DirectionStatus / VehicleMovementDirectionInfo,handler class,gear direction,"0 to 7: 5 seen driving, 3 parked; 1 to 3 allow tyre calibration",1,HMIManager VehicleFunction CamEvRecv,arrives in my car
+538C,CTAActivateStatusInfo,read in code,cross traffic alert on,,1,HMIManager,arrives in my car
+538D,CTADetectionStatusInfo,read in code,"cross traffic alert, which side","two nibbles, left and right",1,HMIManager,code only
+538F,StartupRVCInfo,read in code,start up of the rear camera,,1,HMIManager,code only
+5390,UserDataSettingInfo,read in code,camera settings of the user,bits 0 and 1,1,HMIManager,arrives in my car
+5480,PASDetectionInfo,read in code,parking sensors,"one byte per sector b1 to b6 and b8 to b13, b7 and b14 nibble pairs, b15 b16 status",17,HMIManager,code only
+5481,PASActiveStatusInfo,read in code,parking sensors active,,2,HMIManager,arrives in my car
+5483,ExtendedPASDetectionInfo,read in code,parking sensors with distances,"12 distances of 2 bytes, high first, b1 to b12 and b14 to b25; b13 b26 nibble pairs; b27 b28 status",29,HMIManager,arrives in my car
+5490,APModeInfo,read in code,park assist pilot mode,0 to 4,1,HMIManager,code only
+5492,APStatusInfo,read in code,park assist pilot message,"b0 message number 0 to 0x4C, b1 1 or 2 activity",2,HMIManager,code only
+5493,APParkingSlotTypeInfo,read in code,kind of parking place,0 to 3,1,HMIManager,code only
+5494,APProgressStatusInfo,read in code,progress of the parking,0 to 0x3F,1,HMIManager,code only
+5495,CTAOperationalStatusNotification / CTAStatusInfo,read in code,rear cross traffic and blind spot,"[0] and [1] left and right state, 4 = fault; [2] and [3] signal good = 1; order of sides guess",4,HMIManager VehicleFunction,arrives in my car
+8585,PeriodicSignal / InteractionStatus,handler class,"state of the car, sent all the time","[0] on/off [1] ignition [2] backlight [3] infotainment state 0 to 3 [4] usage mode 0 to 4 (4 = driving guess) [5] car mode [6] electric energy level [7] electric power level; VehicleFunction uses 3, 4 and 7",8,HMIManager AMM DIMManager QtArbiter Diag VehicleFunction Navi MapUpdate BT TEL DTS Telematics CamEvRecv,arrives in my car
+9693,,,"handled by Browser, meaning not read",,,Browser,code only
+9694,,,"raw bytes kept, meaning not read",,20,HMIManager MapUpdate,code only
+9D8B,LowBattery12V,read in code,low 12 V battery warning with a 30 s timer,,,HMIManager,code only
+A288,TimeAndDateTimeChange / Clock,read in code,car clock,[0] year [1] month [2] day [3] hour [4] minute [5] second [6] flag,7,QtArbiter VehicleFunction,arrives in my car
+A289,TimeAndDateGPSData,read in code,clock from GPS,"as A288, [6] status 0 to 3",7,VehicleFunction,code only
+A28B,TimeAndDateGlobalTimeChange / Time (running time),read in code,running time of the car,"big endian, 0.1 s; FFFFFFFF not valid",4,DLNA VehicleFunction,code only
+A28C,TimeAndDateMapData,read in code,thrown away,handler is empty,-,,code only
+A290,TimeAndDateAliveTimeOut,read in code,clock signal: signal missing,0/1,1,VehicleFunction,code only
+A395,WindowStatus,read in code,"side windows, one byte each",,4,QtArbiter,arrives in my car
+A396,SunroofStatus,read in code,sunroof,,1,QtArbiter,arrives in my car
+A397,AirQualityMeasure,read in code,air quality value with time,packed in 7 bytes,7,QtArbiter,code only
+A485,MFSThirdRowSeatFold,read in code,third row seat fold,"[0] 0/1, [1] side 0/1; FF = not fitted",2,VehicleFunction,arrives in my car
+A486,SeatPosition,read in code,driver side seat event,,1,HMIManager VehicleFunction,code only
+A489,MFSDriverMenuActivation,read in code,driver seat menu,0 = closed,1,VehicleFunction,code only
+A48A,MFSPassengerMenuActivation,read in code,passenger seat menu,0 = closed,1,VehicleFunction,code only
+A48B,MFSGentlemanFunctionStatus,read in code,passenger seat moved from the driver side,0 to 3,1,VehicleFunction,arrives in my car
+A48C,MFSDriverMassageMenuHighlight,read in code,driver massage menu,four menu values,4,VehicleFunction,code only
+A48D,MFSPassengerMassageMenuHighlight,read in code,passenger massage menu,four menu values,4,VehicleFunction,code only
+A48E,MFSDriverMassageReactivation,read in code,driver massage again,0/1,1,VehicleFunction,code only
+A48F,MFSPassengerMassageReactivation,read in code,passenger massage again,0/1,1,VehicleFunction,code only
+A492,MFSGentlemanFunctionTimeout,read in code,passenger seat function: signal missing,"only logged, values unknown",1,VehicleFunction,code only
+A493,MFSDriverSeatCtrlSw,read in code,driver seat switch,"three bytes, passed on",3,VehicleFunction,code only
+A494,MFSPassengerSeatCtrlSw,read in code,passenger seat switch,"three bytes, passed on",3,VehicleFunction,code only
+A880,AirconDefrosterResponse,read in code,"windscreen defroster, answer of the climate unit",state as received,1,VehicleFunction,arrives in my car
+A885,AirconRearDefrosterButton,read in code,rear defroster button,1 = pressed,1,VehicleFunction,arrives in my car
+A886,AirconRearDefrosterResponse,read in code,"rear window heating, answer",state as received,1,VehicleFunction,arrives in my car
+A887,AirconFrontDefrosterButton,read in code,front defroster button,1 = pressed,1,VehicleFunction,arrives in my car
+A88B,AirconMirrorDefrosterResponse,read in code,"mirror heating, answer",state as received,1,VehicleFunction,arrives in my car
+A88E,AirconAutoCondition,read in code,climate in automatic,0/1,1,VehicleFunction,arrives in my car
+A88F,AirconTimerStatusInfo,read in code,parking climate timer,0/1,1,VehicleFunction,code only
+A890,AirconParkingClimateWarning,read in code,parking climate warning,"0 none, 1 to 8 a reason",1,VehicleFunction,arrives in my car
+A891,AirconParkingClimateActive,read in code,parking climate runs,0/1,1,VehicleFunction,arrives in my car
+A892,AccCancelWarning,handler class,"adaptive cruise cancelled, warning","only logged, values unknown",1,VehicleFunction,code only
+A893,AccBrakeCapacityWarning,handler class,adaptive cruise needs the driver to brake,"value logged, 0 stored",1,VehicleFunction,code only
+A894,AirconPostDrivingClimateAvailability,read in code,climate after driving possible,0/1,1,VehicleFunction,arrives in my car
+A895,PassengerSeatOccupancy,handler class,passenger seat taken,0 to 3: 1 or 2 = taken,1,VehicleFunction,code only
+A896,AirconCleanZoneIndication,read in code,clean air zone,0 to 2,1,VehicleFunction,code only
+A897,AirconPreCleaningActive,read in code,cabin air cleaning runs,"1 = runs, 0 or 2 = no",1,VehicleFunction,arrives in my car
+A898,AirconPreCleaningNotification,read in code,cabin air cleaning message,"0 to 7, 2 to 4 shown",1,VehicleFunction,arrives in my car
+A899,Climate,read in code,"one 16 bit value handed to apps as ""climate""; best fit is an air temperature, outside or cabin (name and path read in code, meaning guess)",high first; 0.1 C guess,2,QtArbiter,arrives in my car
+A89A,CleanZoneLevel,read in code,clean zone (cabin air),,1,QtArbiter,arrives in my car
+A981,CarModeChange / CarStatusInfo,read in code,car mode,"valid 0 1 2 3 5 (normal, transport, factory, crash, dyno: guess)",1,HMIManager VehicleFunction,arrives in my car
+A982,UsageMode,read in code,usage mode of the car,"0 to 4, handed on as 00 10 20 30 40",1,HMIManager DLNA,code only
+A983,ManualTrailerLampActivation,handler class,trailer lamp test runs,0/1,1,VehicleFunction,code only
+A984,ESCSportStateChange,handler class,"stability control, sport","0 to 4: 4 = sport on, 1 to 3 = off or not possible",1,VehicleFunction,arrives in my car
+A985,VehicleSpeed / VehicleSpeedInfo,handler class,car speed,"big endian, raw x 391 / 100000 = m/s (0.014076 km/h per count); over 125 m/s ignored",2,HMIManager VehicleFunction CamEvRecv,code only
+A987,AccActiveSignal,handler class,adaptive cruise control,"1 or 2 not active, 3 to 5 active kinds",1,VehicleFunction,arrives in my car
+A988,AccBrakeReleaseWarning,handler class,adaptive cruise lets go of the brake,"only logged, values unknown",1,VehicleFunction,code only
+A989,AccAndTjaHandsOffWarning,handler class,hands off the wheel,stored as received,1,VehicleFunction,code only
+A99A,TjaDriveSteerWarning,handler class,traffic jam help: steer,stored as received,1,VehicleFunction,code only
+A99B,LaneKeepingAidStatus,handler class,lane keeping aid,"0 to 7, 5 = fault",1,VehicleFunction,code only
+A99C,LaneDepartureWarningStatus,handler class,lane departure warning,"0 to 7, 5 = fault",1,VehicleFunction,code only
+A99D,LateralMovementWarning,handler class,lane warning now,"0, 1, 2 (sides guess)",1,VehicleFunction,code only
+A99E,SteerWarning,handler class,steer warning,"stored, nobody reads it",1,VehicleFunction,code only
+A99F,DistanceAlertStatus,handler class,distance alert,"0 to 7, 5 = fault",1,VehicleFunction,arrives in my car
+AA81,,,"answer to AA01, meaning not read",,1,HMIManager,code only
+AC80,RearSeatSMTemp,read in code,rear climate temperature,"[0] degrees (signed), [1] 0 value / 1 Lo / 2 Hi, [2] side; FF not fitted",3,VehicleFunction,arrives in my car
+AC81,RearSeatSMSeatHeat,read in code,"rear seat heating, value and side",FF = not fitted,2,VehicleFunction,arrives in my car
+AC82,RearSeatSMFanLevel,read in code,rear fan,"0 to 13, FF not fitted",1,VehicleFunction,arrives in my car
+AC83,RearSeatSMTempUpdate,read in code,"rear temperature may be changed, value and side",FF = not fitted,2,VehicleFunction,arrives in my car
+AC84,RearSeatSMSeatHeatUpdate,read in code,"rear seat heating may be changed, value and side",FF = not fitted,2,VehicleFunction,arrives in my car
+AC85,RearSeatSMFanLevelUpdate,read in code,rear fan may be changed,FF = not fitted,1,VehicleFunction,arrives in my car
+AC86,SecondRowConditionalSeatHeat,read in code,"second row seat heating possible, value and side",,2,VehicleFunction,arrives in my car
+AC87,RearSeatSMSeatVent,read in code,rear seat ventilation,"only logged, values unknown",1,VehicleFunction,code only
+AD80,DriveModeRotaryButtonPress,handler class,drive mode wheel pressed,0/1 (2 on another wheel type),1,VehicleFunction,arrives in my car
+AD81,DriveModeRotaryButtonPosition,handler class,drive mode wheel position,0 to 1Fh,1,VehicleFunction,arrives in my car
+AD82,DriveModeRotaryButtonDirection,handler class,drive mode wheel turned,"0 to 3: 1 next, 2 previous",1,VehicleFunction,arrives in my car
+AD83,DriveModeAWDForPHEV,handler class,may mode Constant AWD (6) be chosen,"0 yes, 1 to 7 reason why not",1,VehicleFunction,arrives in my car
+AD84,DriveModeSaveForLaterForPHEV,handler class,mode Save: thrown away,handler is empty,1,VehicleFunction,arrives in my car
+AD85,DriveModePureForPHEV,handler class,may mode Pure (8) be chosen,"0 yes, 1 to 7 reason why not",1,VehicleFunction,arrives in my car
+AD86,DriveModePowerForPHEV,handler class,may mode Power / Polestar (10) be chosen,"0 yes, 1 to 7 reason why not",1,VehicleFunction,arrives in my car
+AD87,CurveSpeedWarningAudibleFeedback,handler class,"curve too fast, sound","only logged, values unknown",1,VehicleFunction,code only
+AD88,CurveSpeedWarningStatus,handler class,curve too fast,0 to 7,1,VehicleFunction,code only
+AD89,DriverImpairmentMonitorAudibleFeedback,handler class,"tired driver, sound",0 to 3,1,VehicleFunction,code only
+AD8A,DriverImpairmentMonitorIndication,handler class,tired driver,"only logged, values unknown",1,VehicleFunction,code only
+AD8B,RoadFrictionAudibleFeedback,handler class,"slippery road, sound","only logged, values unknown",1,VehicleFunction,code only
+AD8C,RoadFrictionIndication,handler class,slippery road,0 to 7,1,VehicleFunction,code only
+AD8D,PrivateLockingReminder,handler class,private locking reminder,"only logged, values unknown",1,VehicleFunction,code only
+AD8E,PrivateLockingReset,handler class,private locking put back,0/1,1,VehicleFunction,arrives in my car
+AD8F,VehicleMotion,handler class,does the car move,"0 to 7, meaning of each unknown",1,Diag VehicleFunction,code only
+AD90,DriveModeButtonPress,handler class,drive mode button,0/1,1,VehicleFunction,arrives in my car
+AD91,PassangerAirbagSwitch,handler class,passenger airbag switch,"0/1, stored the other way round",1,VehicleFunction,code only
+AD92,TurnIndicator,handler class,turn signal,"0 off, 1 and 2 one side each, 3 both (guess); follows each blink, about 0.3 s",1,VehicleFunction,arrives in my car
+AD93,VehicleDoorLocked,handler class,doors locked,"[0] 0 to 3 state, [1] 0 to 8 what caused it (guess)",2,VehicleFunction,code only
+AD94,TotalDistance,read in code,odometer of the car,low byte first; unit 1 km guess,3,DLNA,arrives in my car
+AD95,MainECUVoltageSupply,read in code,"12 V supply of the unit, NOT hybrid battery charge",above 0xFA not valid; handed on as raw x 0.4; raw 0.1 V guess (steps of 0.25 V out),1,DLNA,code only
+AD96,DayOrNight / DayNight,handler class,day or night,"0/1: 1 = day (guess: 1 in a morning record, 0 in the 22:41 and 03:31 ones)",1,QtArbiter VehicleFunction Navi DiPO AndroidAuto,arrives in my car
+AD97,SymbolIlluminationLevel / IlluminationLevel,handler class,brightness of the symbols,0 to Fh,1,QtArbiter VehicleFunction,arrives in my car
+AD98,DisplayIlluminationTransition,handler class,slow change of brightness,0/1,1,VehicleFunction,arrives in my car
+AD99,PowerLevel,handler class,how much the unit may use of the 12 V supply (not engine power),"level = [0] x 16 + low half of [1], valid below 20h",2,VehicleFunction,code only
+AD9A,WiperStackWiperPosition,handler class,wipers in service position,0/1,1,VehicleFunction,arrives in my car
+AD9B,MemorySwitchConfirmation,handler class,seat memory button,"only logged, values unknown",1,VehicleFunction,code only
+AD9C,TSISpeedLimitWarning,handler class,over the speed limit,0 to 2,1,VehicleFunction,code only
+AD9D,TSINoEntryWarning,handler class,no entry sign passed,0/1,1,VehicleFunction,code only
+AD9E,DriveModeButtonSignalTimeout,handler class,drive mode button: signal missing,0/1,1,VehicleFunction,code only
+AD9F,JazzClubSettingNotification,handler class,sound setting,0/1,1,VehicleFunction,code only
+AE80,,,"picks the text ""P"" or none, 0 or 1 to 3; parking brake is likely",,1,Navi AndroidAuto,code only
+AE84,NotificationNumber,handler class,number of the car's message to show,"(big endian) / 16 = 1 to 399, FFFF none",2,VehicleFunction,arrives in my car
+AE85,TPMSCalibrationProgress,handler class,tyre calibration,0 to 3,1,VehicleFunction,arrives in my car
+AE86,TirePressureFrontLeft,handler class,front left tyre,"[0] 0 to FF pressure x 2.5 kPa, above FC no value; [1] state 0 to 3 (3 = not valid); [2] flag 0/1 (my car sends no pressure)",3,QtArbiter VehicleFunction,arrives in my car
+AE87,TirePressureFrontRight,handler class,front right tyre,as AE86,3,QtArbiter VehicleFunction,arrives in my car
+AE88,TirePressureRearLeft,handler class,rear left tyre,as AE86,3,QtArbiter VehicleFunction,arrives in my car
+AE89,TirePressureRearRight,handler class,rear right tyre,as AE86,3,QtArbiter VehicleFunction,arrives in my car
+AE8A,LKASignalTimeoutDetection,handler class,lane keeping: signal missing,0/1,1,VehicleFunction,code only
+AE8B,LDWSignalTimeoutDetection,handler class,lane departure: signal missing,0/1,1,VehicleFunction,code only
+AE8C,DASignalTimeoutDetection,handler class,distance alert: signal missing,0/1,1,VehicleFunction,code only
+AE8D,CSWSignalTimeoutDetection,handler class,curve warning: signal missing,0/1,1,VehicleFunction,arrives in my car
+AE8E,RoadFrictionInformationSignalTimeout,handler class,road friction: signal missing,0/1,1,VehicleFunction,code only
+AE8F,DriverImpairmentMonitorSignalTimeout,handler class,driver monitor: signal missing,0/1,1,VehicleFunction,code only
+AE90,AccSignalTimoutDetection,handler class,adaptive cruise: signal missing,0/1,1,VehicleFunction,code only
+AE92,DriveModeXCPropulsion,handler class,may mode Off Road (5) be chosen,"0 yes, 1 to 7 reason why not",1,VehicleFunction,arrives in my car
+AE93,DriverPerformanceLevelSignal,handler class,driver performance level,"0 to 5; stored, nobody reads it",1,VehicleFunction,code only
+AE94,DriveModeSignalTimoutDetection,handler class,drive mode signal: signal missing,0/1,1,VehicleFunction,code only
+AE95,EngineStartStopInhibition,handler class,why the engine does not stop at lights,"24 separate bits, one reason each; which bit is which unknown",3,VehicleFunction,code only
+AE96,ManualTrailerLampAvailability,handler class,trailer lamp test possible,0/1,1,VehicleFunction,arrives in my car
+AE97,TrailerDirectionIndication,handler class,trailer turn signal,0 to 3,1,VehicleFunction,code only
+AE99,FuelLevelIndication,handler class,"fuel level flag, NOT a level",0 or 1 only,1,VehicleFunction,code only
+AE9A,FuelLevelWarning,handler class,low fuel warning,"0 no, 1 yes",1,VehicleFunction,code only
+AE9B,ThirdRowRightSeatBelt,handler class,third row right belt,FF = not fitted,1,VehicleFunction,arrives in my car
+AE9C,ThirdRowLeftSeatBelt,handler class,third row left belt,FF = not fitted,1,VehicleFunction,arrives in my car
+AE9E,PowerFlowIndication,handler class,"power flow, 13 states","0 nothing; 1 charging by cable; 2 engine front + electric rear; 3 as 2 and engine charges; 4 engine only; 5 engine drives and charges; 6 electric only; 7 ready, engine off; 8 engine runs, no drive; 9 engine charges, standing; 10 brake energy, engine off; 11 brake energy, engine on; 12 brake energy and engine charges",1,VehicleFunction,watched live in my car
+AF80,EngineRawFuelConsumption,handler class,"petrol used, raw counter",counter modulo 256; 1 count = 200 microlitre = 0.2 ml; car config decides raw or filtered,1,VehicleFunction,watched live in my car
+AF81,EngineFilteredFuelConsumption,handler class,"petrol used, filtered counter",counter modulo 256; 1 count = 0.2 ml,1,VehicleFunction,code only
+AF82,FuelHeaterFuelConsumption,handler class,petrol used by the fuel heater,counter modulo 256; 1 count = 0.2 ml,1,VehicleFunction,code only
+AF83,FuelHeaterFuelConsumptionDurgcyc,handler class,petrol used by the heater in this driving cycle,0 to 7Fh; unit not read,1,VehicleFunction,code only
+AF84,DistanceTravelled,handler class,distance driven,counter modulo 256; 1 count = 1 m,1,VehicleFunction,code only
+AF85,EnergyConsumption,handler class,electric energy used,"counter modulo 256; the code says 0.5 Wh per count, one rough comparison with OBD says closer to 1 kJ, not settled",1,VehicleFunction,watched live in my car
+AF86,EnergyRegeneration,handler class,electric energy won back,"counter modulo 256; the code says 0.5 Wh per count, one rough comparison with OBD says closer to 1 kJ, not settled",1,VehicleFunction,watched live in my car
+AF87,NewTripCondition,handler class,new trip starts,1 = trip counters are set to zero,1,VehicleFunction,code only
+AF88,FrontAxelWarning,handler class,front axle warning,0 to 3,1,VehicleFunction,code only
+AF89,RearAxelWarning,handler class,rear axle warning,0 to 3,1,VehicleFunction,code only
+AF8A,TirePressureData,handler class,tyre system and four wheel states,"[0] system 0 to 9 (setting 72; 0 good); [1] RR [2] RL [3] FL [4] FR, each 0 to 3 (0 good guess)",5,VehicleFunction,arrives in my car
+AF8B,EngineOilLevelIndication,handler class,engine oil LEVEL (not temperature),"raw / 2, capped at 120, per cent guess",1,VehicleFunction,arrives in my car
+AF8C,FuelConsumptionSignalTimeout,handler class,fuel counter missing,"0 good, 1 timeout",1,VehicleFunction,code only
+AF8D,EnergyConsumptionSignalTimeout,handler class,energy counter missing,"0 good, 1 timeout",1,VehicleFunction,code only
+AF8E,EscSportModeSignalTimeout,handler class,stability control: signal missing,0/1,1,VehicleFunction,code only
+AF8F,DIMONStatusSignalTimeout,handler class,driver display status: signal missing,0/1,1,VehicleFunction,code only
+AF90,StartStopSignalTimeout,handler class,start/stop: signal missing,0/1,1,VehicleFunction,code only
+AF91,HUDStatusSignalTimeout,handler class,head-up display status: signal missing,0/1,1,VehicleFunction,code only
+AF92,TrafficSignInformationSignalTimeout,handler class,traffic signs: signal missing,0/1,1,VehicleFunction,code only
+AF93,CurveSpeedAdaptSignalTimeout,handler class,curve adaption: signal missing,0/1,1,VehicleFunction,code only
+AF94,SpeedLimitAdaptSignalTimeout,handler class,limit adaption: signal missing,0/1,1,VehicleFunction,code only
+AF95,RoadSpeedLimitSignalTimeout,handler class,road limit: signal missing,0/1,1,VehicleFunction,code only
+AF96,DriveModeXCSignalTimeout,handler class,off road signal: signal missing,0/1,1,VehicleFunction,code only
+AF97,LaneDepartureWarningSignalTimeout,handler class,lane departure: signal missing,0/1,1,VehicleFunction,code only
+AF98,LaneKeepingAidSignalTimeout,handler class,lane keeping: signal missing,0/1,1,VehicleFunction,code only
+AF99,DistanceAlertSignalTimeout,handler class,distance alert: signal missing,0/1,1,VehicleFunction,code only
+AF9B,CurveSpeedWarningSignalTimeout,handler class,curve warning: signal missing,0/1,1,VehicleFunction,arrives in my car
+AF9C,RoadFrictionInfoSignalTimeout,handler class,road friction: signal missing,0/1,1,VehicleFunction,code only
+AF9D,VehicleSpeedControlSignalTimeout,handler class,speed control: signal missing,0/1,1,VehicleFunction,code only
+AF9E,PrivateLockingStatusSignalTimeout,handler class,private locking: signal missing,0/1,1,VehicleFunction,code only
+AF9F,ExteriorSoundSignalTimeout,handler class,outside sound: signal missing,0/1,1,VehicleFunction,code only
+B080,ThirdRowSeatFoldSignalTimeout,handler class,third row: signal missing,0/1,1,VehicleFunction,arrives in my car
+B081,WindscreenWiperPosSignalTimeout,handler class,wiper position: signal missing,0/1,1,VehicleFunction,code only
+B082,PaneErrorStateSignalLCMAOn,handler class,blind spot sensors,0 to 3: 3 = fault,1,VehicleFunction,code only
+B086,TrafficSignInformationSignal,handler class,traffic sign reading,"0 to 7, 5 = fault",1,VehicleFunction,code only
+B087,CurveSpeedAdaptSignal,handler class,speed adapts to curves,0 to 3,1,VehicleFunction,code only
+B088,SpeedlimitAdaptSignal,handler class,speed adapts to limits,0 to 3,1,VehicleFunction,code only
+B089,CruiseControlSignalStatus,handler class,cruise control,"1 or 2 not active, 3 active",1,VehicleFunction,arrives in my car
+B08A,AdjustSpeedLimitSignalStatus,handler class,speed limiter,"1 or 2 not active, 3 or 4 active or standby",1,VehicleFunction,arrives in my car
+B08B,TrailerLampCheckStatus,handler class,trailer lamp test,0 to 7,1,VehicleFunction,code only
+B08C,iTPMSCalibrationWarningStatus,handler class,tyre calibration warning,0/1,1,VehicleFunction,code only
+B08D,iTPMSCalibrationStatus,handler class,tyre calibration state,0 to 6,1,VehicleFunction,code only
+B08E,iTPMSSystemStatus,handler class,"tyre system (the kind in my car, no pressures)","0 to 7: 0 good, 1 all wheels, 2 FL, 3 FR, 4 RL, 5 RR low, 6 and 7 not available",1,VehicleFunction,code only
+B08F,HVBatteryUsageModeTimeout,handler class,hybrid battery use: signal missing,0/1,1,VehicleFunction,code only
+B090,PropulsionBlockForChargeSignal,handler class,may Charge (engine charges battery) be chosen,0 to 2: 2 = blocked; 3 ignored,1,VehicleFunction,code only
+B091,PropulsionBlockForHoldSignal,handler class,may Hold (keep the charge) be chosen,0 to 2: 2 = blocked,1,VehicleFunction,code only
+B092,HVBatteryUsageModeActiveSignal,handler class,hybrid battery use active in the car,"1 none, 2 hold, 4 charge, others unknown",1,VehicleFunction,code only
+B093,iTPMSAliveTimeout,handler class,tyre system: signal missing,0/1,1,VehicleFunction,code only
+B094,SCRIndicationStatus,handler class,AdBlue state (diesel),"0 to 1Fh, FF none",1,VehicleFunction,arrives in my car
+B095,SCRMaxFillingVolume,handler class,AdBlue room to fill (diesel),"0 to 1Fh, FF none",1,VehicleFunction,code only
+B096,SCRTankVolume,handler class,AdBlue tank volume (diesel),"0 to 1Fh, FF none",1,VehicleFunction,code only
+B097,DataDistbnAllwdForEgyPred,handler class,data for the range forecast may be shared,"0 to 3, FF none",1,VehicleFunction,arrives in my car
+B281,DisplayMode,read in code,day or night picture,event DISPLAY_MODE_UPDATED,1,HMIManager,code only
+B381,,,talk of HDC_APP with another computer,"b0 channel 0x21 to 0x28, b1 state",2,Navi,arrives in my car
+B383,,,talk of HDC_APP with another computer,"b0 channel, b1 state",2,Navi,arrives in my car
+B384,,,talk of HDC_APP with another computer,,3,Navi,code only
+B388,,,talk of HDC_APP with another computer,,3,Navi,code only
+B389,VehicleSpeed for the screen lock,read in code,"speed of the car, used to block typing while driving","b0 b1 high first, 0.1 km/h; b2 1 = miles; 0xFFF and above not valid",3 or more,HMIManager Navi,code only
+B38A,TrafficSignAssist,read in code,traffic sign data for the map,b0 bit 0 = none,up to 9,Navi,code only
+B38C,DistanceUnit,read in code,unit for distances,"0 km, 1 miles",1,HMIManager,code only
+B38D,,,"state 0/1, 2, 3 and up for the route service",,1,Navi,arrives in my car
+B38E,DistanceToEmpty,read in code,range that is left,"b0 b1 distance high first, b2 unit 0 km else miles; invalid FFFF or b2 FF",3,QtArbiter Navi,arrives in my car
+B680,HeadUpDisplayStatus,read in code,head-up display state,"0 to 6, meaning of each unknown",1,VehicleFunction,code only
+B681,HeadUpDisplayActivationStatus,read in code,"head-up display switched on or off, answer",0/1 used,1,VehicleFunction,arrives in my car
+C380,ChrgrWirelsSts,handler class,wireless phone charger,"0, 1, 4 = one group, other values another; which is which unknown",1,VehicleFunction BT,code only
+C480,,,"sent to all parts of the Bluetooth program, meaning not read",,,BT,code only
+D881,,,bytes passed through,,variable,UGW,code only
+DA83,NoiseControlTuning,read in code,active noise control,,1,HMIManager,arrives in my car
+DB83,,,1 has its own branch,,1,Telematics,code only
+DB85,,,two states kept,,2,Telematics,code only
+DB86,,,"two states kept, same place as DB85",,2,Telematics,code only
+DB87,,,"16 bit value, high first (value not written down)",,2,Telematics,arrives in my car
+DB88,,,"16 bit value, high first (value not written down)",,2,Telematics,arrives in my car
+DC83,DIMHWStatus,read in code,driver display hardware state,"1 = one state, all else = other",1,DIMManager,code only
+DC86,DIMStatus,read in code,"driver display state, answer to DC06","1 = one state, all else = other",1,DIMManager,code only
