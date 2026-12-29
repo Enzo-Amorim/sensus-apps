@@ -99,6 +99,20 @@
       ]
     },
     {
+      "id": "0x000000AD",
+      "name": "Sound",
+      "version": "0.1.0-beta",
+      "versionCode": 1,
+      "summary": "Beta, not run in a car yet. An equalizer with presets for a parked first try: reads the car's own bands, keeps them, and moves them as the unit's Sound menu does. One tap puts the old sound back.",
+      "author": "Enzo",
+      "url": "packages/0x000000AD-0.1.0-beta.zip",
+      "size": 43328,
+      "sha256": "20c5dbb0bb0ece9da03b9d01bb756afd39e715e2ce3b772d6f0f87df7a50b334",
+      "ihu": [
+        "3.2"
+      ]
+    },
+    {
       "id": "0x000000B9",
       "name": "Lysview",
       "version": "2.0.2",
