@@ -41,18 +41,19 @@ LOOSE = ("a band above", "level", "moved ", "not one of", "sent to", "sent somet
 
 
 class Seen(C.Structure):
-    _fields_ = [("type", C.c_int), ("preset", C.c_int), ("level", C.c_int * 9)]
+    _fields_ = [("type", C.c_int), ("preset", C.c_int), ("level", C.c_int * 9), ("tone", C.c_int * 2)]
 
 
 class Env(C.Structure):
     _fields_ = [("send", C.CFUNCTYPE(C.c_int, C.POINTER(C.c_ubyte), C.c_uint32)), ("look", C.CFUNCTYPE(C.c_int, C.POINTER(Seen))),
                 ("pause", C.CFUNCTYPE(None, C.c_uint32)), ("stop", C.CFUNCTYPE(C.c_int)),
-                ("keep", C.CFUNCTYPE(C.c_int, C.POINTER(C.c_int), C.c_int)), ("log", C.CFUNCTYPE(None, C.c_char_p))]
+                ("keep", C.CFUNCTYPE(C.c_int, C.POINTER(C.c_int), C.c_int)), ("log", C.CFUNCTYPE(None, C.c_char_p)),
+                ("keep_tone", C.CFUNCTYPE(C.c_int, C.POINTER(C.c_int), C.c_int))]      # the boost: tests/test_boost.py
 
 
 class State(C.Structure):
     _fields_ = [("end", C.c_int), ("bands", C.c_int), ("preset", C.c_int), ("has_first", C.c_int), ("moved", C.c_int),
-                ("level", C.c_int * 9), ("first", C.c_int * 9), ("sent", C.c_uint32), ("spare", C.c_int * 16)]     # room for what the core may add
+                ("level", C.c_int * 9), ("first", C.c_int * 9), ("sent", C.c_uint32), ("spare", C.c_int * 40)]     # room for what the core may add
 
 
 LIB.snd_run.argtypes = [C.POINTER(Env), C.c_int, C.POINTER(C.c_int), C.POINTER(State)]
@@ -97,7 +98,7 @@ class Car:
         self.lost, self.refused = [], []
         self.s = State()
         self.env = Env(Env._fields_[0][1](self.e_send), Env._fields_[1][1](self.e_look), Env._fields_[2][1](self.e_pause),
-                       Env._fields_[3][1](self.e_stop), Env._fields_[4][1](self.e_keep), Env._fields_[5][1](self.lines.append))
+                       Env._fields_[3][1](self.e_stop), Env._fields_[4][1](self.e_keep), Env._fields_[5][1](self.lines.append), Env._fields_[6][1](lambda t, n: self.wrong.append("keeps bass and subwoofer") or 0))
 
     # ---- what the core calls
     def step(self, sending=0):

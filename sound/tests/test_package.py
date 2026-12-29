@@ -61,7 +61,7 @@ def main():
         "LICENSE", "ManifestFile.ini", "THIRD-PARTY.md", "app_pane.png", "icon.png", "sound.exe", "mini.png", "store.json", "tile.png"] + screens), (code, names, said))
     check("the program in it is the one that was built", sha(os.path.join(folder, "sound.exe")) == sha(EXE))
     code, said = run("check", folder)
-    check("the folder passes its check", code == 0 and "is in order: package 0x000000AD \"Sound\", version 2 (0.1.1-beta), %d files" % (9 + len(screens)) in said and "PE for Thumb, subsystem 9" in said, said)
+    check("the folder passes its check", code == 0 and "is in order: package 0x000000AD \"Sound\", version 3 (0.1.2-beta), %d files" % (9 + len(screens)) in said and "PE for Thumb, subsystem 9" in said, said)
     text = open(os.path.join(folder, "ManifestFile.ini"), "rb").read().decode("utf-16")
     check("the manifest names the app and no service", 'PackageID = 0x000000AD' in re.sub(r" +", " ", text) and '"sound.exe"' in text and "ServiceProcessName" not in text, text[:300])
     for what, damage in (("a folder without main.qml", lambda d: os.remove(os.path.join(d, "qml", "main.qml"))),
@@ -96,13 +96,13 @@ def main():
     app = index["apps"][0]
     packed = os.path.join(repo, *app["url"].split("/"))
     check("the repository lists the app with what Homebrew reads", code == 0 and index["format"] == 1 and (app["id"], app["name"], app["version"], app["versionCode"], app["ihu"]) ==
-          ("0x000000AD", "Sound", "0.1.1-beta", 2, ["3.2"]) and app["url"] == "packages/0x000000AD-0.1.1-beta.zip", app)
+          ("0x000000AD", "Sound", "0.1.2-beta", 3, ["3.2"]) and app["url"] == "packages/0x000000AD-0.1.2-beta.zip", app)
     check("size and sha256 are those of the package", app["size"] == os.path.getsize(packed) and app["sha256"] == sha(packed), app)
     code, said = run("repo", folder, repo)
     check("the same version again takes the place of the first", code == 0 and len(json.load(open(os.path.join(repo, "spappstore.json")))["apps"]) == 1, said)
 
     # ---- the file for the stick
-    vbf = os.path.join(work, "Sound_v0.1.1-beta.vbf")
+    vbf = os.path.join(work, "Sound_v0.1.2-beta.vbf")
     code, said = run("usb", folder, os.path.join(work, "x.vbf"), "--spappstore", os.path.join(work, "no-such-clone"))
     check("without Homebrew's tool there is no file, and the reason is said", code != 0 and "deploy-vbf.py was not found" in said and not os.path.exists(os.path.join(work, "x.vbf")), said)
     try:
@@ -146,13 +146,13 @@ def main():
         build = os.path.join(work, "build")
         os.makedirs(build)
         shutil.copy(vbf, build)
-        shutil.copy(one, os.path.join(build, "sound-0.1.1-beta.zip"))
+        shutil.copy(one, os.path.join(build, "sound-0.1.2-beta.zip"))
         shutil.copytree(repo, os.path.join(build, "repo"))
         dist = os.path.join(work, "dist")
         code, said = run("dist", build, dist)
         readme = open(os.path.join(dist, "README.txt"), encoding="utf-8").read() if code == 0 else ""
-        check("dist holds the file for the stick, the zip, the repository and a README", code == 0 and sorted(os.listdir(dist)) == ["README.txt", "Sound_v0.1.1-beta.vbf", "repo", "sound-0.1.1-beta.zip"], said)
-        check("the README names the sums of the files it lies beside", sha(os.path.join(dist, "Sound_v0.1.1-beta.vbf")) in readme and sha(os.path.join(dist, "sound-0.1.1-beta.zip")) in readme)
+        check("dist holds the file for the stick, the zip, the repository and a README", code == 0 and sorted(os.listdir(dist)) == ["README.txt", "Sound_v0.1.2-beta.vbf", "repo", "sound-0.1.2-beta.zip"], said)
+        check("the README names the sums of the files it lies beside", sha(os.path.join(dist, "Sound_v0.1.2-beta.vbf")) in readme and sha(os.path.join(dist, "sound-0.1.2-beta.zip")) in readme)
         check("and says: into a folder, not the root; never run in a car; how to get rid of it", "INTO THAT FOLDER" in readme and "NOTHING HERE HAS RUN IN A CAR" in readme and "Uninstall" in readme and conf["PackageID"] in readme)
         junk = os.path.join(work, "mine")
         os.makedirs(junk)

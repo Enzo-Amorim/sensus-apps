@@ -26,7 +26,7 @@ T=$(mktemp -d "${TMPDIR:-/tmp}/sound-mutate.XXXXXX") || exit 1
 trap 'rm -rf "$T"' EXIT
 missed=0; total=0; at=0
 mkdir -p "$T/w/core" "$T/w/pc" "$T/w/tests" "$T/w/build/pc"
-cp "$SRC/core/sound.h" "$T/w/core/"; cp "$SRC/pc/fuzz.c" "$T/w/pc/"; cp "$SRC/tests/test_core.py" "$T/w/tests/"
+cp "$SRC/core/sound.h" "$T/w/core/"; cp "$SRC/pc/fuzz.c" "$T/w/pc/"; cp "$SRC/tests/test_core.py" "$SRC/tests/test_boost.py" "$T/w/tests/"
 cd "$T/w" || exit 1
 CHECKS="-std=c11 -w -O1 -g -fno-sanitize-recover=undefined"
 build() {
@@ -44,6 +44,7 @@ build/pc/fuzz 20000 >/dev/null 2>&1 || { echo "the cars made by chance find some
 [ -s "$T/base" ] && echo "note: $(wc -l <"$T/base" | tr -d ' ') checks fail on the source as it is; they do not count below"
 
 run() {
+  [ "${ONLY:-}" = boost ] && return 0           # ONLY=boost: the breaks of the boost alone
   at=$((at + 1))
   [ $((at % PARTS)) -eq "$ME" ] || return 0
   total=$((total + 1))
@@ -59,6 +60,45 @@ run() {
   else echo "MISSED: $2"; missed=$((missed + 1)); fi
 }
 # the messages
+# a break of the boost, held against its own tests only
+boost() {
+  at=$((at + 1))
+  [ $((at % PARTS)) -eq "$ME" ] || return 0
+  total=$((total + 1))
+  cp "$SRC/core/sound.c" core/sound.c; sed -i "$1" core/sound.c
+  if cmp -s core/sound.c "$SRC/core/sound.c"; then echo "NOT APPLIED (the source has changed, mend this line): $2"; missed=$((missed + 1)); return; fi
+  rm -f build/pc/libsound.so
+  if ! cc $CHECKS -shared -fPIC -fsanitize=undefined -o build/pc/libsound.so core/sound.c >"$T/cc" 2>&1; then echo "NOT BUILT (the break does not compile, mend this line): $2"; missed=$((missed + 1)); return; fi
+  python3 tests/test_boost.py 6000 >"$T/out" 2>&1
+  n=$(grep -c "^FAIL" "$T/out")
+  if [ "$n" -gt 0 ] || ! grep -q "checks," "$T/out"; then echo "NOTICED ($n checks of the boost fail): $2"; else echo "MISSED: $2"; missed=$((missed + 1)); fi
+}
+
+boost 's/SET_BASS = 0x06/SET_BASS = 0x08/' "the middle instead of the bass"
+boost 's/SET_SUB = 0x18/SET_SUB = 0x1C/' "another number for the subwoofer"
+boost 's/WHOLE = 0x80/WHOLE = 0x81/' "another word before the level"
+boost 's/{ SET_BASS, SET_SUB }/{ SET_SUB, SET_BASS }/' "bass and subwoofer changed over"
+boost 's/{ 2, 3 }, { 4, 6 }/{ 2, 3 }, { 4, 7 }/' "medium goes further than it says"
+boost 's/  if (v > SND_TOP) v = SND_TOP;//' "no top"
+boost 's/  return v > first ? v : first;/  return v;/' "a level above the top is brought down"
+boost 's/  if (!inside(first)) return first; .*//' "a car without a subwoofer gets one"
+boost 's/  if (!was) s->tone_sure = 0;.*//' "what is kept is not waited for"
+boost 's/first\[j\] = s->has_tone && was ? s->tone_first\[j\] : s->tone\[j\];/first[j] = s->tone[j];/' "the boosted values are kept as the plain ones"
+boost 's/first\[j\] = s->has_tone && was ?/first[j] = s->has_tone ?/' "what the person set by hand is forgotten"
+boost 's/  if (!e->keep_tone(first, step)) return SND_E_KEEP;.*//' "nothing is kept before it moves"
+boost 's/if (!e->keep_tone(first, step)) return SND_E_KEEP;/e->keep_tone(first, step);/' "it moves though nothing could be kept"
+boost 's/if (!e->keep_tone(first, step))/if (!e->keep_tone(first, was))/' "the file does not know that the boost is about to be on"
+boost 's/(s->tone_sure || seen++)/1/' "an old answer is believed at once"
+boost 's/  back = settle(e, s, before, 1);/  back = 0;/' "nothing is put back"
+boost 's/  if (back == 0) { s->boost = was; e->keep_tone(first, was); }/  s->boost = was; e->keep_tone(first, was);/' "put back, it says, and nobody saw it"
+boost 's/ == SND_STOPPED) settle(e, s, want, 1);/ == SND_STOPPED) { }/' "closed on the way to off: it stays half way"
+boost 's/if (r == 0) s->boost = 0; else e->keep_tone(first, was);/s->boost = 0;/' "off, it says, and nobody saw it"
+boost 's/    if (s->deaf >> j \& 1) want\[j\] = first\[j\];//' "it goes on moving what does nothing"
+boost 's/if (r == 0) { s->deaf |= not;/if (r == 0) {/' "it does not remember what does nothing"
+boost 's/  if (r == SND_E_DIFFERENT) r = move_tone(e, s, s->tone, want, 0);.*//' "a lost message is not said again"
+boost 's/  if (step == 0 \&\& !s->has_tone) return SND_DONE;.*//' "off asks the car though it was never on"
+boost 's/  if (step < 0 || step >= SND_STEPS) return SND_E_WISH;//' "a step that there is not"
+
 run 's/FROM = 0x2F/FROM = 0x2E/' "another sender"
 run 's/TO = 1,/TO = 2,/' "another receiver"
 run 's/CALL = 0x24/CALL = 0x25/' "another kind of message"

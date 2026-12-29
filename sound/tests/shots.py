@@ -51,6 +51,9 @@ def tables():
 TABLE = tables()
 
 
+STEPS = ("Off", "Low", "Medium", "High")
+
+
 def wishes(levels): return [(5, i * 64 + l + 12) for i, l in enumerate(levels)]
 
 
@@ -83,7 +86,7 @@ class Walk:
     def shut(self, name):
         """everything that asks for something is deaf"""
         self.new()
-        for b in ("go", "back", "compare", "set Rock", "set My 1", "tile 0"):
+        for b in ("go", "back", "compare", "set Rock", "set My 1", "tile 0", "boost High"):
             if self.sc.count(b): self.sc.tap(b)
         if self.sc.count("handle"):
             x, y = self.sc.see(op="spots", name="handle")[1]
@@ -308,6 +311,41 @@ def part_use(n):
     check(tag + "the old sound is back", w.heading() == "Your old sound" and host.car == before and w.ready("compare", "back") == [False, True], w.heading())
     w.looks("11-back-%d" % n)
     check(tag + "the logic had to drop nothing", not host.dropped, host.dropped)
+    # the bass boost: the first tap only reads and shows, the second one moves
+    sc.tap("set Rock"); w.finish(); w.new()
+    check(tag + "boost: off is marked", [bool(sc.get("boost " + x, "chosen")) for x in STEPS] == [True, False, False, False] and all(w.ready(*["boost " + x for x in STEPS])))
+    sc.tap("boost Medium")
+    check(tag + "boost, first tap: it asks the car and moves nothing", w.new() == [(8, 0)] and w.heading() == "Reading bass and subwoofer" and "Nothing is changed" in w.told(), (w.heading(), w.told()))
+    w.shut(tag + "reading bass and subwoofer"); w.finish()
+    check(tag + "boost, first tap: it shows what the car says", "bass +2, subwoofer -1" in w.told() and "tap the boost again" in w.told() and sc.get("boost Off", "chosen"), w.told())
+    w.looks("13-boost-read-%d" % n)
+    sc.tap("boost Medium")
+    check(tag + "boost, second tap: it goes there", w.new() == [(9, 2)] and w.heading() == "Bass boost: Medium" and sc.get("boost Medium", "chosen"), w.heading())
+    w.shut(tag + "setting the boost"); w.finish()
+    check(tag + "boost: it is on, the preset stays, and it says how far", host.tone == [6, 5] and "bass +6, subwoofer +5" in w.told() and w.heading() == "Rock" and
+          [bool(sc.get("boost " + x, "chosen")) for x in STEPS] == [False, False, True, False], (host.tone, w.told(), w.heading()))
+    w.looks("14-boost-%d" % n)
+    sc.tap("set Voice"); w.finish(); w.new()
+    check(tag + "another preset leaves the boost on", host.boost == 2 and sc.get("boost Medium", "chosen"))
+    sc.tap("compare"); w.finish()
+    check(tag + "comparing: the old sound is without the boost", host.boost == 0 and host.tone == [2, -1] and not any(sc.get("boost " + x, "chosen") for x in STEPS), host.tone); w.new()
+    sc.tap("boost High")
+    check(tag + "comparing: the boost is shut", not w.new() and "Tap Compare first" in w.told(), w.told())
+    sc.tap("compare"); w.new(); w.finish(); sc.wait(0.15)
+    check(tag + "back from comparing: the boost comes back by itself", w.new() == [(9, 2)] and w.heading() == "Bass boost: Medium", w.heading()); w.finish()
+    check(tag + "   and everything is as before", host.boost == 2 and w.heading() == "Voice", w.heading())
+    sc.tap("compare"); w.finish(); w.new(); sc.tap("set Rock"); w.finish(); sc.wait(0.15); w.finish()
+    check(tag + "a preset that ends the comparison brings the boost back as well", host.boost == 2 and w.heading() == "Rock", (host.boost, w.heading()))
+    sc.tap("boost High"); w.finish("different")
+    check(tag + "a boost that the car did not take: it says so and marks the one before", "did not take the boost" in w.told() and sc.get("boost Medium", "chosen"), w.told())
+    sc.tap("boost Off"); w.finish()
+    check(tag + "off: it says what they are again", host.tone == [2, -1] and "The boost is off: bass +2, subwoofer -1" in w.told(), w.told())
+    host.deaf = 2; w.new(); sc.tap("boost Low"); w.finish()
+    check(tag + "only one of the two reacts: it says which", "Only the bass reacts" in w.told() and host.tone == [4, -1], w.told())
+    w.looks("15-boost-bass-only-%d" % n)
+    host.deaf = 0; sc.tap("back"); w.finish()
+    check(tag + "the old sound: without the boost", host.boost == 0 and host.car == before and w.heading() == "Your old sound", (host.boost, w.heading()))
+    check(tag + "the boost made the logic drop nothing", not host.dropped, host.dropped)
     # the app was opened again
     host.behind(read=False)
     host.end, host.level, host.own = 0, [0] * 9, [now, [], []]

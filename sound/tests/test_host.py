@@ -134,7 +134,7 @@ class Clock:
 READ_T, SEND_T = ctypes.CFUNCTYPE(ctypes.c_int, ctypes.c_uint, ctypes.c_void_p, ctypes.c_uint), ctypes.CFUNCTYPE(ctypes.c_int, ctypes.c_void_p, ctypes.c_uint)
 
 
-class Seen(ctypes.Structure): _fields_ = [("type", ctypes.c_int), ("preset", ctypes.c_int), ("level", ctypes.c_int * 9)]
+class Seen(ctypes.Structure): _fields_ = [("type", ctypes.c_int), ("preset", ctypes.c_int), ("level", ctypes.c_int * 9), ("tone", ctypes.c_int * 2)]
 
 
 class Unit:
@@ -229,10 +229,13 @@ def the_lock(lib):
     ask, move = bytes.fromhex("2f0124000007090123000001"), bytes.fromhex("2f012400000709011d00000105f4")
     good = [f for f in range(256) if fits(ask[:8] + bytes([f]) + ask[9:], 12)]
     check("of 256 messages of 12 bytes two fit: 0C and 23", good == [0x0C, 0x23], good)
-    check("of 16 million messages of 14 bytes 225 fit: nine bands, 25 levels", u.lib.count_fits() == 225)
+    check("of 16 million messages of 14 bytes 275 fit: nine bands, bass and subwoofer, 25 levels each", u.lib.count_fits() == 275, u.lib.count_fits())
     check("band 5 to -12 fits; band 0 and 10, level -13 and 13 do not", bool(fits(move, 14)) and not any(fits(move[:12] + bytes(x), 14) for x in ((0, 0), (10, 0), (5, 243), (5, 13))))
+    bass, sub = move[:8] + b"\x06" + move[9:12] + b"\x80\xf4", move[:8] + b"\x18" + move[9:12] + b"\x80\x0c"
+    check("bass to -12 and subwoofer to 12 fit; -13, 13 and another word before the level do not", bool(fits(bass, 14)) and bool(fits(sub, 14)) and
+          not any(fits(m[:12] + bytes(x), 14) for m in (bass, sub) for x in ((0x80, 243), (0x80, 13), (0, 0), (1, 0), (0x81, 0))))
     wrong = []
-    for m in (ask, move):
+    for m in (ask, move, bass, sub):
         wrong += [n for n in range(0, 40) if fits((m + bytes(40))[:40], n) and n != len(m)]
         for i in range(12):
             if i not in (5, 6, 8):
@@ -364,11 +367,35 @@ def the_keeping(lib):
     s = u.do(sim.USE, 1)
     check("an own place is used, five messages at the most and none above the fifth band", s["end"] == 1 and u.car.real == [1, 2, 3, 4, 5] + sim.JUNK and all(p[12] <= 5 for p in u.moved()), (s, u.car.real))
     n, before = len(u.car.got), u.file()
-    for what, v in ((sim.KEEP, 3), (sim.KEEP, -1), (sim.USE, 3), (sim.USE, -1), (0, 0), (8, 0), (sim.WISH, 64 * 5 + 12), (sim.WISH, -5), (sim.WISH, 63)):
+    for what, v in ((sim.KEEP, 3), (sim.KEEP, -1), (sim.USE, 3), (sim.USE, -1), (0, 0), (10, 0), (sim.BOOST, 4), (sim.BOOST, -1), (sim.WISH, 64 * 5 + 12), (sim.WISH, -5), (sim.WISH, 63)):
         u.do(what, v)
     check("numbers that mean nothing do nothing", len(u.car.got) == n and u.file() == before)
     u.set("fake_fail", 1); s = u.do(sim.KEEP, 1)
     check("a place that could not be written is not shown as kept", s["own"][1] == [1, 2, 3, 4, 5] and u.file() == before, s)
+
+
+def the_boost(lib):
+    u = Unit(lib); u.start(); u.do(sim.TRY)
+    n = len(u.car.got); s = u.do(sim.TONE)
+    check("reading bass and subwoofer: two questions, nothing moved, nothing in the file", s["end"] == 1 and s["tone"] == [2, -1] and s["toneread"] == 1 and s["toned"] == 0 and len(u.car.got) == n + 2 and "tone" not in u.file(), s)
+    s = u.do(sim.BOOST, 3)
+    check("high: both are up, and the file has what they were", s["end"] == 1 and s["boost"] == 3 and u.car.tone == [8, 8] and "\ntone 3 2 -1\n" in u.file() and s["plain"] == [2, -1], (s, u.file()))
+    text = u.file()
+    u = Unit(lib, file=text); u.car.tone = [8, 8]; s = u.start()
+    check("opened again: the step and the values without it are known", s["boost"] == 3 and s["toned"] == 1 and s["plain"] == [2, -1], s)
+    s = u.do(sim.BACK)
+    check("the old sound: the boost goes off as well", s["end"] == 1 and s["boost"] == 0 and u.car.tone == [2, -1] and "\ntone 0 2 -1\n" in u.file() and u.car.real[:5] == sim.START5 and u.ok(), (s, u.car.tone, u.why()))
+    u = Unit(lib, file=text, fail=1); u.car.tone = [8, 8]; u.start(); s = u.do(sim.BOOST, 1)
+    check("the file cannot be written: nothing moves", s["end"] == 7 and u.car.tone == [8, 8] and s["boost"] == 3, (s, u.car.tone))
+    for line in ("tone 4 2 -1", "tone -1 2 -1", "tone 2 2", "tone 2 2 13", "tone 2 2 -1 0", "tone 2 x 1", "tone"):
+        s = Unit(lib, file=text.replace("tone 3 2 -1", line)).start()
+        check("a line \"%s\" is none: no boost, the rest is read" % line, s["boost"] == 0 and s["toned"] == 0 and s["first"] == 1 and s["bands"] == 5, s)
+    u = Unit(lib, "no-sub"); u.start(); u.do(sim.TRY); s = u.do(sim.BOOST, 2)
+    check("a car without a subwoofer to move: the bass stays boosted", s["end"] == 1 and s["deaf"] == 2 and u.car.tone == [6, -1] and s["boost"] == 2, (s, u.car.tone))
+    u = Unit(lib); u.start(); u.do(sim.TRY); u.do(sim.BOOST, 2, wait=False)
+    while not [p for p in u.car.got if p[8] == 6]: time.sleep(0.001)
+    u.lib.glue_end()
+    check("closed in the middle of the boost: bass and subwoofer are back", u.car.tone == [2, -1] and u.ok(), (u.car.tone, u.why()))
 
 
 def the_order(lib):
@@ -415,7 +442,7 @@ def the_order(lib):
 def pc():
     lib = build()
     try:
-        for part in (the_lock, the_player, the_file, the_keeping, the_order):
+        for part in (the_lock, the_player, the_file, the_keeping, the_boost, the_order):
             part(lib)
     finally:
         for d in Unit.folders:

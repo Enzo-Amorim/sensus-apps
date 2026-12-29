@@ -24,7 +24,7 @@ enum {
   RECORD = 0x4B7070, RECORD_SIZE = 28, NAME = 0x5F57DC, NAME_SIZE = 24,      /* the linker's record, and what it points to */
   CODE = 0x74E00, CODE_SIZE = 0x1800, START_SIZE = 64,
   POINTER = 0x68BD48, TABLE = 0x4D1684,
-  OBJECT = 0xAC, ON = 0x68, PRESET = 0x6C, LEVELS = 0x70, TYPE = 0xA5,        /* the object's size, and places in it */
+  OBJECT = 0xAC, ON = 0x68, PRESET = 0x6C, LEVELS = 0x70, TYPE = 0xA5, BASS = 0x2C, SUB = 0x54,        /* the object's size, and places in it */
   NONE = 0xFF,
   LOWEST = 0x20000, HIGHEST = 0x40000000                                      /* where a program's own memory can be */
 };
@@ -159,13 +159,14 @@ static void tell(const snd_seen *s, int on)
 {
   static snd_seen last;
   static int last_on = -1;
-  int i, new = on != last_on || s->type != last.type || s->preset != last.preset;
+  int i, new = on != last_on || s->type != last.type || s->preset != last.preset ||
+               s->tone[0] != last.tone[0] || s->tone[1] != last.tone[1];
   for (i = 0; i < SND_BANDS; i++) new |= s->level[i] != last.level[i];
   if (!new) return;
   last = *s;
   last_on = on;
-  ihu_log(L"[player] type %d, preset %d, on %d, levels %d %d %d %d %d %d %d %d %d", s->type, s->preset, on, s->level[0], s->level[1],
-          s->level[2], s->level[3], s->level[4], s->level[5], s->level[6], s->level[7], s->level[8]);
+  ihu_log(L"[player] type %d, preset %d, on %d, levels %d %d %d %d %d %d %d %d %d, bass %d, sub %d", s->type, s->preset, on, s->level[0], s->level[1],
+          s->level[2], s->level[3], s->level[4], s->level[5], s->level[6], s->level[7], s->level[8], s->tone[0], s->tone[1]);
 }
 
 /* the object that has held an answer: from then on all flat and no preset are values too (that is how the car stands on
@@ -185,6 +186,8 @@ static int read_values(HANDLE process, snd_seen *s)
   if (word(o) != TABLE) { say(14, L"[player] the pointer leads to something else: %x", word(o), 0); return SND_NOT_YET; }
   s->type = o[TYPE];
   s->preset = (int)word(o + PRESET);
+  s->tone[SND_BASS] = (int)word(o + BASS);
+  s->tone[SND_SUB] = (int)word(o + SUB);
   something = s->preset != NONE || word(o + ON);
   for (i = 0; i < SND_BANDS; i++) {
     s->level[i] = (int)word(o + LEVELS + 4 * i);

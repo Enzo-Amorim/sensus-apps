@@ -28,6 +28,7 @@ test: pc fuzz
 	python3 tools/lint51.py --self-test
 	python3 tools/lint51.py
 	python3 tests/test_core.py
+	python3 tests/test_boost.py
 	python3 tests/test_host.py pc
 	python3 tests/shots.py
 	$(if $(PY_QT5),$(PY_QT5) tests/shots.py,@echo "the screens were not walked through on Qt 5: PY_QT5=/path/to/python with PySide2 does it")

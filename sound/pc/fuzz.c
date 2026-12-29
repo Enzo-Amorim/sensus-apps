@@ -18,7 +18,7 @@
 #include <string.h>
 #include "../core/sound.h"
 
-enum { MOST_CALLS = 2000, MOST_MS = 16000, JOBS = 6, QUEUE = 64 };
+enum { MOST_CALLS = 2000, MOST_MS = 16000, MOST_BOOST = 22000, JOBS = 6, QUEUE = 64 };
 
 static unsigned long long seed;
 static u32 rnd(void) { seed = seed * 6364136223846793005ULL + 1442695040888963407ULL; return (u32)(seed >> 33); }
@@ -50,6 +50,13 @@ static int e_send(const u8 *p, u32 n)
   if (memcmp(copy, head, 5) || copy[5] != (s.sent & 255) || copy[6] != (s.sent >> 8 & 255) || copy[7] != 1 || copy[9] || copy[10] || copy[11] != 1) bad("a message with another head");
   if (looks_now == 0) bad("sent before the first look");
   if (first_look == SND_OTHER_BUILD || first_look == SND_NO_PLAYER) bad("sent to another build, or to nobody");
+  if (copy[8] == 0x06 || copy[8] == 0x18) {
+    level = copy[13] > 127 ? copy[13] - 256 : copy[13];
+    if (n != 14 || copy[12] != 0x80 || level < -12 || level > 12) bad("a bass or subwoofer outside the range");
+    if (below(1000) < refused) return 0;
+    if (below(1000) >= lost) car.tone[copy[8] == 0x18] = level;
+    return 1;
+  }
   if (copy[8] == 0x1D) {
     if (n != 14) { bad("a band without its level"); return 0; }
     level = copy[13] > 127 ? copy[13] - 256 : copy[13];
@@ -99,11 +106,18 @@ static int e_keep(const int *level, int n)
   kept_n = n; safe = 1;
   return 1;
 }
+static int e_keep_tone(const int *tone, int step)
+{
+  count();
+  if (step < 0 || step > 3) bad("a step that there is not");
+  (void)tone;
+  return below(12) != 0;
+}
 static void e_log(const char *line) { if (strlen(line) > 100) bad("a long line in the log"); }
 
 int main(int argc, char **argv)
 {
-  static const snd_env env = { e_send, e_look, e_pause, e_stop, e_keep, e_log };
+  static const snd_env env = { e_send, e_look, e_pause, e_stop, e_keep, e_log, e_keep_tone };
   static const char *const names[] = { "open", "done", "no player", "build", "silent", "type", "custom", "keep", "send", "different", "wish", "stopped" };
   u32 rounds = argc > 1 ? (u32)strtoul(argv[1], 0, 10) : 1000, r, j, i, ends[SND_STOPPED + 1] = { 0 };
   unsigned long long first = argc > 2 ? strtoull(argv[2], 0, 10) : 20261228;
@@ -125,17 +139,19 @@ int main(int argc, char **argv)
     noise = good || below(2) ? 0 : below(300);
     for (j = 0; j < JOBS; j++) {
       int wish[SND_BANDS], *w, end, was = s.has_first;
-      enum snd_job job = (enum snd_job)below(3);
+      enum snd_job job = (enum snd_job)(below(4) ? below(3) : 3 + below(2));
       u32 began = now_;
       w = below(30) ? wish : 0;
+      for (i = 0; i < SND_TONES; i++) if (below(8) == 0) car.tone[i] = below(6) ? (int)below(25) - 12 : wild();
       for (i = 0; i < SND_BANDS; i++) wish[i] = below(40) ? (int)below(25) - 12 : wild();
+      if (job == SND_BOOST && below(20)) wish[0] = (int)below(4);
       calls = 0; sent_now = looks_now = 0; first_look = SND_NOT_YET;
       stop_after = !good && below(6) == 0 ? 1 + below(150) : 0;
       if (!good && below(40) == 0) car.type = (int)below(6);
       end = snd_run(&env, job, w, &s);
       if (end != s.end || end <= SND_OPEN || end > SND_STOPPED) { bad("an end that there is not"); end = 0; }
       ends[end]++;
-      if (now_ - began > MOST_MS) bad("a job took longer than it may");
+      if (now_ - began > (job == SND_BOOST ? MOST_BOOST : MOST_MS)) bad("a job took longer than it may");
       if (s.has_first != safe) bad("the first values are safe, or not, and it says otherwise");
       if (was && !s.has_first) bad("the first values are forgotten");
       for (i = 0; i < (u32)kept_n; i++) if (s.first[i] != kept_level[i]) bad("the first values have changed");

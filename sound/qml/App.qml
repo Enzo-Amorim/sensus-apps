@@ -31,6 +31,11 @@ Item {
     property var begin: []                              // what it had before this app
     property var own: [[], [], []]
     property bool heard: false                          // `level` was read since the app started
+    property int boost: number("boost")                 // the step that is on: 0 off, 1 to 3
+    property bool toned: number("toned") === 1          // bass and subwoofer without the boost are kept
+    property int next: 0                                // a step that is set by itself once the preset is there
+    property bool compared: false                       // the person was shown what the car says about them, before the first boost
+    property var steps: ["Off", "Low", "Medium", "High"]
 
     // ---- what the person is doing
     property var goal: null                // what was asked for and has not ended: { what, name, levels, saying }
@@ -86,11 +91,13 @@ Item {
         var g = goal
         goal = null
         if (g === null) return
+        if (g.what === 8 || g.what === 9) { if (end === 1) boosted(g); return }
         if (end !== 1 || g.levels === null) { if (end === 1 && g.what === 2) note = "It works. Pick a preset, or drag a handle."; return }
-        if (g.what === 40) { mine = { name: g.from, levels: g.old }; return }
+        if (g.what === 40) { mine = { name: g.from, levels: g.old, boost: g.step }; return }
         mine = null
         hint = g.name
         used(g.name)
+        if (g.then > 0) { next = g.then; soon.restart() }      // the comparison had switched it off
     }
 
     // ---- names and sets
@@ -149,9 +156,25 @@ Item {
         var l = levelsOf(n)
         if (!open) return
         if (l.length === 0) { note = n + " is empty. Hold it to keep the present sound there."; return }
-        if (place(n) >= 0) ask(7, place(n), { what: 7, name: n, levels: l, saying: "Setting " + n })
-        else ask(3, 0, { what: 3, name: n, levels: l, saying: "Setting " + n })
+        if (place(n) >= 0) ask(7, place(n), { what: 7, name: n, levels: l, then: later(), saying: "Setting " + n })
+        else ask(3, 0, { what: 3, name: n, levels: l, then: later(), saying: "Setting " + n })
     }
+    function later() { return comparing ? mine.boost : 0 }
+    function boostTo(n) {
+        if (!open) return
+        if (comparing) { note = "The old sound is playing. Tap Compare first."; return }
+        if (n > 0 && !toned && !compared) ask(8, 0, { what: 8, name: "", levels: null, saying: "Reading bass and subwoofer" })
+        else ask(9, n, { what: 9, name: "", levels: null, step: n, saying: n > 0 ? "Bass boost: " + steps[n] : "Bass boost off" })
+    }
+    function boosted(g) {                  // it was read, or it was moved
+        var t = st.tone instanceof Array && st.tone.length === 2 ? st.tone : [0, 0]
+        var values = "bass " + signed(t[0]) + (t[1] < -12 || t[1] > 12 ? "" : ", subwoofer " + signed(t[1]))
+        if (g.what === 8) { compared = true; note = "The car says " + values + ". If its own Sound page says the same, tap the boost again."; return }
+        if (g.step === 0) note = "The boost is off: " + values + ", as before."
+        else if (number("deaf") > 0) note = "Only the " + (number("deaf") === 2 ? "bass" : "subwoofer") + " reacts in this car. Now " + values + "."
+        else note = "Now " + values + ". Keep the volume low at first."
+    }
+    function signed(v) { return (v > 0 ? "+" : "") + v }
     function keep(n) {
         if (!open) return
         if (!heard) { note = "Read your sound first. Then hold " + n + " to keep it."; return }
@@ -172,10 +195,10 @@ Item {
     }
     function compare() {
         if (!switchable()) return
-        if (comparing) ask(3, 0, { what: 3, name: mine.name, levels: mine.levels, saying: "Back to " + (mine.name === "Changed" ? "your changes" : mine.name) })
-        else ask(4, 0, { what: 40, name: "", levels: begin, from: name, old: level, saying: "Your old sound, to compare" })
+        if (comparing) ask(3, 0, { what: 3, name: mine.name, levels: mine.levels, then: mine.boost, saying: "Back to " + (mine.name === "Changed" ? "your changes" : mine.name) })
+        else ask(4, 0, { what: 40, name: "", levels: begin, from: name, old: level, step: boost, saying: "Your old sound, to compare" })
     }
-    function switchable() { return open && heard && first && (comparing || !same(level, begin)) }
+    function switchable() { return open && heard && first && (comparing || boost > 0 || !same(level, begin)) }
     function drag(band, to) {
         var l = (draft !== null ? draft : level).slice(0)
         l[band] = to
@@ -198,6 +221,11 @@ Item {
             app.goal = null
             if (app.end < 2) app.note = "That did not start. Try again."
         }
+    }
+    Timer {                                // not from inside the news that the preset is there
+        id: soon
+        interval: 50
+        onTriggered: app.boostTo(app.next)
     }
     Timer {
         id: safe
@@ -227,8 +255,9 @@ Item {
     function sentence() {                  // at the most two lines: what happens now, or what to do next
         if (!known) return waited < 6 ? "" : "The app's own saved file cannot be read, so nothing is asked. Close the app and open it again."
         if (busy || asked) {
-            if (waited >= 6) return "The car has not confirmed it. If it does not, the values from before go back. This takes 15 seconds at the most."
+            if (waited >= 6) return "The car has not confirmed it. If it does not, the values from before go back. This takes " + (goal !== null && goal.what === 9 ? 20 : 15) + " seconds at the most."
             if (goal !== null && goal.what === 2) return (bands === 5 ? "The 100 Hz band" : "Band 1") + " moves by one step and goes back. About 5 seconds."
+            if (goal !== null && goal.what === 8) return "About 4 seconds. Nothing is changed."
             return goal !== null && goal.what === 1 ? "Asking the car for its values. About 2 seconds." : ""
         }
         if (note !== "") return note
@@ -246,6 +275,7 @@ Item {
         if (end === 4) return "The car did not answer. Play some music, wait a moment, then try again."
         if (end === 5) return "The car did not say how many bands it has, so nothing more was asked. Try again in a minute."
         if (end === 6) return "Open the car's Sound settings and choose Custom (Personalizado) in the equalizer. Then come back."
+        if (end === 9 && job === 4) return "This car did not take the boost. Bass and subwoofer are where they were."
         if (end === 7) return "Your old sound could not be saved, so nothing was changed. Close the app, open it and try again."
         if (end === 8 && (job === 0 || !first)) return "The car did not take the question. Nothing was changed. Try again."
         if (end === 9 && (job === 0 || !first)) return "The car's answer was not clear. Nothing was changed. Try again."
@@ -293,7 +323,7 @@ Item {
         Curve {
             id: picture
             objectName: "curve"
-            x: 36; y: 146
+            x: 36; y: 118
             width: parent.width - 72
             levels: app.shown
             names: app.handles
@@ -306,7 +336,7 @@ Item {
         }
         Item {
             objectName: "presets"
-            x: 36; y: 464
+            x: 36; y: 432
             Repeater {
                 model: 12
                 Tap {
@@ -314,7 +344,7 @@ Item {
                     objectName: "set " + called
                     property int line: Math.floor(index / 4)
                     width: (app.width - 72 - 24) / 4; height: 64
-                    x: (index - 4 * line) * (width + 8); y: line * 72
+                    x: (index - 4 * line) * (width + 8); y: line * 70
                     look: "set"
                     text: called
                     ready: app.open
@@ -327,8 +357,28 @@ Item {
             }
         }
         Words {
+            x: 36; y: 660
+            width: 150
+            font.pixelSize: 24
+            color: Look.WHITE
+            text: "Bass boost"
+        }
+        Repeater {
+            model: 4
+            Tap {
+                objectName: "boost " + app.steps[index]
+                width: 124; height: 64
+                x: app.width - 36 - (4 - index) * (width + 8) + 8; y: 642
+                look: "set"
+                text: app.steps[index]
+                ready: app.open
+                chosen: app.moved && !app.comparing && (app.goal !== null && app.goal.what === 9 ? app.goal.step === index : app.boost === index)
+                onClicked: app.boostTo(index)
+            }
+        }
+        Words {
             objectName: "told"
-            x: 36; y: 684
+            x: 36; y: 712
             width: parent.width - 72
             wraps: true
             maximumLineCount: 2
@@ -339,8 +389,8 @@ Item {
         }
         Item {
             id: buttons
-            x: 36; y: parent.height - 92
-            width: parent.width - 72; height: 72
+            x: 36; y: parent.height - 76
+            width: parent.width - 72; height: 64
             property bool trying: app.heard && !app.moved
             property bool one: !app.moved || !app.heard || app.failed || app.custom          // the one clear button
             property real half: (width - 12) / 2

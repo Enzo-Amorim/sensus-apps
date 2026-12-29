@@ -2,22 +2,23 @@
 
 An equalizer with presets for a Volvo with a Sensus head unit (IHU 3.2). It moves the same bands as the unit's own Sound
 menu, in the car's own amplifier: five bands, or nine with the bigger one. Pick a preset, drag a handle, keep three sounds
-of your own, and go back to the sound you had before with one tap.
+of your own, add a bass boost, and go back to the sound you had before with one tap.
 
-**Beta. It has run in one parked car, once (0.1.0-beta, 28 Dec 2026), and got stuck after its first change. 0.1.1-beta is
-the repair and has not run in a car.**
+**Beta. It has run in one parked car (28 Dec 2026), where the difference between its sounds can be heard. The bass boost, new in
+0.1.2-beta, has not run in a car.**
 
 ## What is proven
 
 In one car (S60 2020, IHU 3.2, Harman Kardon, five bands), as its owner told it, the log is not read yet: the app reads the
-bands, and one change went through. After it the car was on none of its presets, its own equalizer page was empty, and 0.1.0
-refused every further change. Personalizado (Custom) in the car's page brought the owner's sound back.
+bands, moves them, and the difference can be heard. After the first change the car is on none of its presets and its own
+equalizer page is empty; 0.1.0 then refused every further change, which 0.1.1 repaired. Personalizado (Custom) in the car's page
+brought the owner's sound back.
 
 On a PC only:
 
 - The program for the unit runs in an ARM simulator with a make-believe car behind it: reading, the one-step try, setting
   five and nine bands, the way back, and every refusal and fault we could think of (`tests/sim.py`).
-- It can send three kinds of message and no other. Two separate locks check that, and both are tested with every message
+- It can send five kinds of message and no other. Two separate locks check that, and both are tested with every message
   they could be given.
 - The program holds no function that could write into another program (`tests/test_host.py` reads the built file).
 
@@ -28,7 +29,7 @@ come back, and that the unit's own menu does it this way.
 
 Everything that needs a car:
 
-- that you hear it: nobody has said yet that the sound itself changed,
+- the bass boost: whether this amplifier does anything with "bass" and "subwoofer", and whether the app reads them right,
 - that one change after the other works (the repair in 0.1.1),
 - what the car does with such a sound when it is switched off and on again,
 - which of the two known builds of that program a car runs, and whether other cars have others,
@@ -45,8 +46,13 @@ Everything that needs a car:
    it, moves it back, and looks again. Presets open only after this has worked once.
 4. **Presets, handles, My 1 to My 3.** It moves the bands that differ, one after the other, about eight a second, and looks
    whether the car has them. If the car shows something else, it puts the bands back.
-5. **Your old sound.** The bands from before this app changed anything. They are written down once and never overwritten,
-   and the way back is open even when the try did not work.
+5. **Bass boost: Off, Low, Medium, High.** On top of any preset it raises two other values of the car, bass (by 2, 4 or 6)
+   and subwoofer (by 3, 6 or 9), but never above 9 of 12 by itself. The first tap only reads them and shows what the car
+   says, so that you can compare it with the car's own Sound page. Before anything moves, both values are written down. If
+   only one of the two does something in your car, the app keeps that one, puts the other back and says so. Off puts both
+   back. If you move them in the car's own menu while the boost is on, Off goes back to what they were before the boost.
+6. **Your old sound.** The bands from before this app changed anything. They are written down once and never overwritten,
+   and the way back is open even when the try did not work. It switches the boost off as well.
 
 If the unit closes the app in the middle of a try or a preset, it puts the bands back first. That takes a second or two.
 
@@ -67,7 +73,9 @@ own equalizer page is empty; Custom (Personalizado) there brings the car's sound
 
 If something goes wrong: do not open the app again. Save the logs with Logs to USB first, then set the bands in the car's
 own menu, and only then remove the app in Homebrew.
-The first values stand in `data\sound.txt` in the app's folder, in the line `begin`; removing the app deletes that file.
+The first values stand in `data\sound.txt` in the app's folder, in the line `begin`, and bass and
+subwoofer without the boost in the line `tone` (the first number is the step). Removing the app deletes that file: switch the
+boost off and put your old sound back before you remove it.
 
 ## Build
 
@@ -78,7 +86,7 @@ The first values stand in `data\sound.txt` in the app's folder, in the line `beg
 
 | Folder | What |
 |---|---|
-| `core/` | the logic: the three messages, the order of things, the way back |
+| `core/` | the logic: the five messages, the order of things, the way back |
 | `host/player.c` | the only file that looks into another program |
 | `host/send.c` | the only file that sends |
 | `host/glue.c` | the second thread, the app's file, what the screen is told |

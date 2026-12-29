@@ -8,16 +8,17 @@
 #include "unit.h"
 #include "glue.h"
 
-enum { CMD_READ = 1, CMD_TRY, CMD_SET, CMD_BACK, CMD_WISH, CMD_KEEP, CMD_USE };
+enum { CMD_READ = 1, CMD_TRY, CMD_SET, CMD_BACK, CMD_WISH, CMD_KEEP, CMD_USE, CMD_TONE, CMD_BOOST };
 enum { STATE = 1024, FILE_MOST = 1024, PLACES = 3, ALL = (1 << SND_BANDS) - 1, END_WAITS = 240, END_STEP = 25 /* 6 s */ };
 typedef struct { int n, level[SND_BANDS]; } row;         /* n: how many bands it has; 0, it is empty */
 
 static snd_state state;                                  /* one for the program's life, never copied or cleared: the core remembers in it what it is sure of. Written by the second thread */
 static volatile int busy, stop, build, seen;             /* seen: the values of the car were read once since the start */
-static int job, running;
+static int job, running, all_back;                       /* all_back: this job is "put my old sound back" */
 
 static row begin, own[PLACES];                           /* what the file holds, with state.bands and state.moved */
 static int ready, saved_bands, saved_moved;              /* ready: the file was read, or there is none. Until then it is never written */
+static int tone[1 + SND_TONES], tone_n;                  /* also in the file: the boost's step, then bass and subwoofer without it */
 static wchar_t file_path[320], new_path[320];
 
 static int wish[SND_BANDS], sending[SND_BANDS];          /* the present wish; the copy the second thread works with */
@@ -104,6 +105,7 @@ static unsigned file_text(char *t)
   unsigned at = put_number(t, put(t, 0, "v 1\nbands "), state.bands);
   int i;
   at = put_number(t, put(t, at, "\nmoved "), state.moved);
+  if (tone_n) at = put_row(t, put(t, at, "\ntone "), tone, 1 + SND_TONES, " ");      /* the boost's step, then bass and subwoofer without it */
   at = put_row(t, put(t, at, "\nbegin "), begin.level, begin.n, " ");
   for (i = 0; i < PLACES; i++) at = put_row(t, put(t, at, NAMES[i]), own[i].level, own[i].n, " ");
   return put(t, at, "\n");
@@ -167,6 +169,10 @@ static void load(void)
   saved_bands = bands;
   saved_moved = state.moved = bands && line_of(t, "moved", 0, 1, v, 1) == 1 && v[0];
   state.has_first = begin.n > 0;
+  tone_n = line_of(t, "tone", -13, SND_HIGH, tone, 1 + SND_TONES) == 1 + SND_TONES && tone[0] >= 0 && tone[0] < SND_STEPS;
+  state.has_tone = tone_n;
+  state.boost = tone_n ? tone[0] : 0;
+  for (i = 0; i < SND_TONES; i++) state.tone_first[i] = tone_n ? tone[1 + i] : 0;
   for (i = 0; i < SND_BANDS; i++) state.first[i] = begin.level[i];
   ready = 1;
   file_text(t);
@@ -194,23 +200,39 @@ static int env_keep(const int *level, int n)
   begin.n = 0;
   return 0;
 }
+static int env_keep_tone(const int *t, int step)
+{
+  int i, was[1 + SND_TONES], n = tone_n;
+  for (i = 0; i <= SND_TONES; i++) was[i] = tone[i];
+  tone[0] = step; tone_n = 1;
+  for (i = 0; i < SND_TONES; i++) tone[1 + i] = t[i];
+  if (save()) return 1;
+  for (i = 0; i <= SND_TONES; i++) tone[i] = was[i];
+  tone_n = n;
+  return 0;
+}
 static DWORD work(void *none)
 {
-  static const snd_env env = { packet_send, env_look, env_pause, env_stop, env_keep, env_log };
+  static const snd_env env = { packet_send, env_look, env_pause, env_stop, env_keep, env_log, env_keep_tone };
+  int off[1] = { 0 }, first_end = SND_DONE;
   (void)none;
+  if (all_back && state.boost) first_end = snd_run(&env, SND_BOOST, off, &state);      /* the old sound is the one without the boost */
   snd_run(&env, (enum snd_job)job, sending, &state);
+  if (state.end == SND_DONE) state.end = first_end;
   ihu_log(L"[glue] job %d ended: %d. Bands %d, messages so far %u", job, state.end, state.bands, state.sent);
   if (ready && state.bands && (state.bands != saved_bands || state.moved != saved_moved)) save();
   __atomic_store_n(&busy, 0, __ATOMIC_RELEASE);
   return 0;
 }
-static void begin_job(int what)
+static void begin_job(int what, int step, int all)
 {
   HANDLE t;
   int i;
   for (i = 0; i < SND_BANDS; i++) sending[i] = wish[i];
+  if (what == SND_BOOST) sending[0] = step;
   if (what == SND_SET) mine = 0;
   job = what;
+  all_back = all;
   stop = 0;
   running = 1;
   __atomic_store_n(&busy, 1, __ATOMIC_RELEASE);
@@ -255,6 +277,9 @@ const wchar_t *glue_state(unsigned *n)
   at = pair(now, at, "bands", state.bands); at = pair(now, at, "preset", state.preset); at = pair(now, at, "first", state.has_first); at = pair(now, at, "moved", state.moved);
   at = nine(now, put(now, at, ",\"level\":"), state.level);
   at = nine(now, put(now, at, ",\"begin\":"), state.first);
+  at = pair(now, at, "boost", state.boost); at = pair(now, at, "toned", state.has_tone); at = pair(now, at, "toneread", state.tone_read); at = pair(now, at, "deaf", state.deaf);
+  at = list(now, put(now, at, ",\"tone\":"), state.tone, SND_TONES);
+  at = list(now, put(now, at, ",\"plain\":"), state.tone_first, SND_TONES);
   at = put(now, at, ",\"own\":[");
   for (i = 0; i < PLACES; i++) at = list(now, i ? put(now, at, ",") : at, own[i].level, own[i].n);
   at = put(now, pair(now, put(now, at, "]"), "build", build), "}");
@@ -286,7 +311,7 @@ static void start_set(const row *from)                   /* from: 0, the present
     have |= (1u << from->n) - 1;
   }
   for (i = 0; i < state.bands; i++) if (!(have >> i & 1)) { ihu_log(L"[glue] band %d has no level: the car's were not read yet", i + 1); return; }
-  begin_job(SND_SET);
+  begin_job(SND_SET, 0, from == &begin);
 }
 void glue_command(int what, int value)
 {
@@ -301,8 +326,13 @@ void glue_command(int what, int value)
   }
   if (!free) return;
   switch (what) {
-    case CMD_READ: begin_job(SND_READ); break;
-    case CMD_TRY:  begin_job(SND_TRY); break;
+    case CMD_READ: begin_job(SND_READ, 0, 0); break;
+    case CMD_TRY:  begin_job(SND_TRY, 0, 0); break;
+    case CMD_TONE: begin_job(SND_TONE, 0, 0); break;
+    case CMD_BOOST:
+      if (value < 0 || value >= SND_STEPS || (value && !state.moved)) { ihu_log(L"[glue] no such step, or not before the one step was tried"); return; }
+      begin_job(SND_BOOST, value, 0);
+      break;
     case CMD_SET:  start_set(0); break;
     case CMD_BACK: start_set(&begin); break;
     case CMD_KEEP:

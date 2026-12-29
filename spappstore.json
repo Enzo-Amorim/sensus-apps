@@ -101,13 +101,13 @@
     {
       "id": "0x000000AD",
       "name": "Sound",
-      "version": "0.1.1-beta",
-      "versionCode": 2,
-      "summary": "Beta. An equalizer with presets for the car's own amplifier. 0.1.0 got stuck after one change in the first car: this is the repair, not run in a car yet.",
+      "version": "0.1.2-beta",
+      "versionCode": 3,
+      "summary": "Beta. An equalizer with presets for the car's own amplifier: heard working in one parked car. New: a bass boost, not run in a car yet.",
       "author": "Enzo",
-      "url": "packages/0x000000AD-0.1.1-beta.zip",
-      "size": 43406,
-      "sha256": "afe570a251e576c703c05ad79bf72f2c33215f599bfa8b3edc71376488804fb9",
+      "url": "packages/0x000000AD-0.1.2-beta.zip",
+      "size": 46375,
+      "sha256": "1913f5034ee052b59ad5c335dc5b450120fe6e1692432a2375af2179f85f89e5",
       "ihu": [
         "3.2"
       ]

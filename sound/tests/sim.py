@@ -31,7 +31,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parents[1]
 OUT = HERE / 'build/sim'
 ID = 0xAD
-READ, TRY, SET, BACK, WISH, KEEP, USE = range(1, 8)
+READ, TRY, SET, BACK, WISH, KEEP, USE, TONE, BOOST = range(1, 10)
 OPEN = '--state 0.3,3'
 START5, START9 = [4, 6, -2, -2, -3], [2, 0, -1, 0, 3, 0, 0, 12, -12]       # the five are what a car with five bands showed on "Warm"
 JUNK = [99, -128, 7, 0]                     # what stands above the five bands is not known: none of it may go anywhere
@@ -81,6 +81,7 @@ class Car:
         self.type = 0xFF if 'type' in how else 4 if self.nine else 2
         self.preset = 2 if 'preset' in how else 0
         self.shown, self.answered = [0] * 9, False
+        self.tone, self.tone_shown = [2, -1], [0, 0]            # bass and subwoofer
         stamp, crc = (0x5F3D685B, 0xDFC6E0BD) if 'older' in how else (0x60F06F05, 0xC271503A)
         both = forged(struct.pack('<7I', 0, stamp, 0, 2, 101, self.NAME - 0x10000, 0) + b'made up for this test...', crc)
         filler = bytes(i * 7 & 0xFF for i in range(0x1800))
@@ -101,13 +102,14 @@ class Car:
         if 'played' in how: self.answer()                      # the Player has asked before, as when the car's menu was open
         self.draw()
 
-    def answer(self): self.shown, self.answered = list(self.real), True
+    def answer(self): self.shown, self.answered, self.tone_shown = list(self.real), True, list(self.tone)
 
     def draw(self):
         """the Player's object, as it stands in its memory"""
         o = bytearray(0xAC)
         struct.pack_into('<I', o, 0, 0x4D1684 if 'other-object' not in self.how else 0x4D1688)
         struct.pack_into('<2I9i', o, 0x68, self.answered and 'off' not in self.how, self.preset if self.answered else 0xFF, *self.shown)
+        struct.pack_into('<i', o, 0x2C, self.tone_shown[0]); struct.pack_into('<i', o, 0x54, self.tone_shown[1])
         o[0xA4], o[0xA5] = 0xFF, self.type if self.answered or 'played' in self.how else 0xFF
         self.memory[self.OBJECT] = o
 
@@ -122,7 +124,7 @@ class Car:
         self.calls += 1
         now = self.sim.now()
         ok = len(p) in (12, 14) and p[:5] == b'\x2f\x01\x24\0\0' and p[7] == 1 and p[9:12] == b'\0\0\1' and \
-            (p[8] in (0x0C, 0x23) if len(p) == 12 else p[8] == 0x1D and 1 <= p[12] <= (9 if self.nine else 5) and (p[13] <= 12 or p[13] >= 244))
+            (p[8] in (0x0C, 0x23) if len(p) == 12 else p[8] in (6, 0x18) and p[12] == 0x80 and (p[13] <= 12 or p[13] >= 244) or p[8] == 0x1D and 1 <= p[12] <= (9 if self.nine else 5) and (p[13] <= 12 or p[13] >= 244))
         if not ok: self.sim.problem(f'the car got a message that this app may not send: {p.hex()}'); return 1
         if 'refuses' in self.how or 'breaks' in self.how and 3 <= self.calls - 1 < 9: print(f'sim: the car refuses {p.hex()}'); return 1
         if p[5] | p[6] << 8 != len(self.got): self.sim.problem(f'the running number is not {len(self.got)}: {p.hex()}')
@@ -136,6 +138,10 @@ class Car:
             moves = sum(q[8] == 0x1D for q in self.got)
             for word in self.how:
                 if re.fullmatch(r'close-at-move-\d+', word) and moves == int(word[14:]): print('sim: now the unit wants to close the app'); self.sim.o.close_at = now
+        elif p[8] in (6, 0x18):
+            k = p[8] == 0x18
+            if not (k and 'no-sub' in self.how): self.tone[k] = p[13] - 256 * (p[13] > 127)
+            print(f'sim: bass and subwoofer {json.dumps(self.tone)}')
         elif 'silent' not in self.how: self.later.append(now + 0.25)
         print(f'sim: the car has {json.dumps(self.real)}')
         return 0
@@ -327,6 +333,13 @@ SCENES = {
     'stays': scene(TRIED + do(6, *wish(FIVE), (SET, 0)) + do(9, (BACK, 0)) + ' --exit-after 12', 'stays', car=START5, end=1, job=2, moved=1, preset=0),
     # Flat, with the word "on" at 0: the values look like those of a Player that was never answered, and are values all the same
     'flat-off': scene(TRIED + do(6, *wish([0] * 5), (SET, 0)) + do(9, *wish(FIVE), (SET, 0)) + ' --exit-after 12', 'off', car=FIVE + JUNK, end=1, job=2, moved=1, preset=255),
+    # the boost: first it only reads, then medium, then high, then off. The file has the values without it from the first step on
+    'boost': scene(TRIED + do(6, (TONE, 0)) + do(11, (BOOST, 2)) + ' --exit-after 17', moves=[STEP, HOME], file=['tone 2 2 -1', BEGIN5], end=1, job=4, boost=2, toned=1, toneread=1, deaf=0,
+                   tone=[6, 5], plain=[2, -1], car=START5, says=('sim: bass and subwoofer [6, 5]', 'bass 6, sub 5')),
+    'boost-off': scene(TRIED + do(6, (BOOST, 3)) + do(12, (BOOST, 0)) + ' --exit-after 18', file=['tone 0 2 -1'], end=1, job=4, boost=0, tone=[2, -1], says=('sim: bass and subwoofer [8, 8]',)),
+    'boost-back': scene(TRIED + do(6, *wish(FIVE), (SET, 0)) + do(9, (BOOST, 1)) + do(15, (BACK, 0)) + ' --exit-after 24', file=['tone 0 2 -1', BEGIN5], end=1, job=2, boost=0, tone=[2, -1], car=START5),
+    'boost-no-sub': scene(TRIED + do(6, (BOOST, 2)) + ' --exit-after 19', 'no-sub', file=['tone 2 2 -1'], end=1, job=4, boost=2, deaf=2, tone=[6, -1]),
+    'boost-too-early': scene(do(1, (READ, 0)) + do(4.5, (BOOST, 2)) + ' --exit-after 6', sent=2, moves=[], end=1, boost=0, toned=0),
     'preset': scene(TRIED + ' --exit-after 5', 'preset', moves=[], end=6, first=0, moved=0),
     # a try that fails, then the way back. deaf: the car takes the step and does nothing. breaks: the step works and then
     # the unit refuses the whole way home, so the car stands one step off until the person taps

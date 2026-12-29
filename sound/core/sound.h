@@ -1,9 +1,10 @@
 /* SPDX-License-Identifier: MIT
  * Sound - reads the equalizer of the car's amplifier and moves its bands, the way the unit's own Sound menu does.
  *
- * Everything this app can ever say to the car is made by one function in sound.c, and it knows three sentences:
- * "tell the equalizer", "tell the sound settings" and "band b to level l". A band above the car's own number of bands
- * or a level outside the menu's range makes no sentence. There is no reset, no preset switch and no other command.
+ * Everything this app can ever say to the car is made by one function in sound.c, and it knows five sentences:
+ * "tell the equalizer", "tell the sound settings", "band b to level l", "bass to level l" and "subwoofer to level l".
+ * A band above the car's own number of bands or a level outside the menu's range makes no sentence. There is no reset,
+ * no preset switch and no other command.
  * Nothing is changed before the car's present values were read, and those are kept so that they can be put back. */
 #ifndef SOUND_H
 #define SOUND_H
@@ -15,7 +16,8 @@ enum { SND_BANDS = 9, SND_LOW = -12, SND_HIGH = 12, SND_PACKET = 14 };
 /* preset: 0 Custom, 1 to 3 the car's own, SND_NO_PRESET none of them. The first car went from 0 to "none" as soon as this
  * app had moved a band (28 Dec 2026), so "none" is where the car stands after every change of ours. */
 enum { SND_NO_PRESET = 0xFF };
-typedef struct { int type, preset, level[SND_BANDS]; } snd_seen;
+enum { SND_BASS, SND_SUB, SND_TONES, SND_STEPS = 4 };     /* the two that the boost moves; its steps: 0 off, then low, medium, high */
+typedef struct { int type, preset, level[SND_BANDS], tone[SND_TONES]; } snd_seen;
 enum { SND_SEEN = 1, SND_NOT_YET = 0, SND_OTHER_BUILD = -1, SND_NO_PLAYER = -2 };
 
 typedef struct {
@@ -25,9 +27,10 @@ typedef struct {
   int  (*stop)(void);                   /* 1: the app is closing */
   int  (*keep)(const int *level, int n);/* writes the first values down for good: 1 if they are safe */
   void (*log)(const char *line);
+  int  (*keep_tone)(const int *tone, int step);  /* bass and subwoofer without the boost, and the step that is about to be on: 1 if they are safe */
 } snd_env;
 
-enum snd_job { SND_READ, SND_TRY, SND_SET };
+enum snd_job { SND_READ, SND_TRY, SND_SET, SND_TONE, SND_BOOST };   /* SND_TONE only reads bass and subwoofer */
 enum snd_end {
   SND_OPEN, SND_DONE,
   SND_E_PLAYER,      /* the Player program is not there */
@@ -46,9 +49,15 @@ typedef struct {
   int level[SND_BANDS], first[SND_BANDS];     /* now in the car; before this app changed anything */
   u32 sent;                                   /* messages since the start */
   int sure, shown[SND_BANDS];                 /* sure: the Player's values are known to be the car's; 0 at the start. shown: as last looked at */
+  int boost, has_tone, tone_read;             /* the step that is on; tone_first is known; bass and subwoofer were read since the start */
+  int tone[SND_TONES], tone_first[SND_TONES]; /* now in the car; without the boost */
+  int tone_sure, deaf;                        /* deaf: bit per tone that this car did not take */
 } snd_state;
 
 int snd_bands(int type);                      /* 5, 9, or 0 for unknown */
-/* SND_SET: wish has s->bands levels. Runs on one thread; the caller passes the same *s every time. */
+/* What a tone is with a boost on top of `first`: never lower than it was, never above SND_TOP unless it was there already. */
+enum { SND_TOP = 9 };
+int snd_boosted(int tone, int first, int step);
+/* SND_SET: wish has s->bands levels. SND_BOOST: wish[0] is the step. Runs on one thread; the caller passes the same *s every time. */
 int snd_run(const snd_env *e, enum snd_job job, const int *wish, snd_state *s);
 #endif

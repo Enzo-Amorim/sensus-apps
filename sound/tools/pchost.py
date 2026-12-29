@@ -6,7 +6,8 @@ here: tests/test_core.py has that."""
 import argparse
 import json
 
-READ, TRY, SET = range(3)
+READ, TRY, SET, TONE, BOOST = range(5)
+MORE = ((0, 0), (2, 3), (4, 6), (6, 9))
 DONE, PLAYER, BUILD, SILENT, TYPE, CUSTOM, KEEP, SEND, DIFFERENT, WISH, STOPPED = range(1, 12)
 ENDS = {"no-player": PLAYER, "build": BUILD, "silent": SILENT, "type": TYPE, "custom": CUSTOM, "keep": KEEP, "send": SEND, "different": DIFFERENT, "wish": WISH, "stopped": STOPPED}
 BEFORE = {5: [2, 1, 0, 0, 1], 9: [2, 1, 1, 0, 0, 0, 0, 1, 1]}         # what the make-believe car had before the app
@@ -38,6 +39,7 @@ class PcHost:
         self.ready, self.busy, self.job, self.end, self.preset, self.first, self.moved, self.build = 1, 0, 0, 0, 0, 0, 0, 0
         self.level, self.begin, self.own = [0] * 9, [0] * 9, [[], [], []]
         self.wish = [None] * 9
+        self.tone, self.seen_tone, self.plain, self.boost, self.toned, self.toneread, self.deaf, self.step = [2, -1], [0, 0], [0, 0], 0, 0, 0, 0, 0
         self.commands, self.dropped, self.left, self.target, self.off = [], [], 0, None, 0
         self.fate = []
 
@@ -59,6 +61,7 @@ class PcHost:
         good = not self.busy
         if what in (3, 7): good = good and self.moved
         if what == 4: good = good and self.first
+        if what == 9: good = good and self.moved and 0 <= value <= 3
         if what == 7: good = good and len(self.own[value]) == self.n
         if what == 3: good = good and None not in self.wish[:self.bands]
         if not good:
@@ -67,7 +70,8 @@ class PcHost:
         if what == 6:
             self.own[value] = list(self.wish[:self.n])
             return self.tell()
-        self.job = {1: READ, 2: TRY}.get(what, SET)
+        self.job = {1: READ, 2: TRY, 8: TONE, 9: BOOST}.get(what, SET)
+        self.step = value if what == 9 else 0 if what == 4 else None
         if what == 4: self.wish = list(self.begin)
         if what == 7: self.wish[:self.n] = self.own[value]
         self.target = list(self.wish[:self.n])
@@ -81,10 +85,16 @@ class PcHost:
         self.busy = 0
         if self.end not in (PLAYER, BUILD, SILENT, TYPE, STOPPED):
             self.bands = self.n
-            if self.job != READ and self.end in (DONE, SEND, DIFFERENT) and not self.first: self.first, self.begin = 1, self.nine()
+            if self.job in (TRY, SET) and self.end in (DONE, SEND, DIFFERENT) and not self.first: self.first, self.begin = 1, self.nine()
             if self.end == DONE and self.job == SET: self.car = list(self.target)
+            if self.end == DONE and self.job in (TONE, BOOST): self.toneread = 1
+            if self.end == DONE and self.step is not None and (self.job == BOOST or self.boost):
+                if not self.boost: self.plain = list(self.tone)
+                self.boost, self.toned = self.step, 1
+                self.tone = [p if self.deaf >> i & 1 else max(p, min(p + MORE[self.step][i], 9)) for i, p in enumerate(self.plain)]
+            self.seen_tone = list(self.tone)
             if self.end == DONE and self.job == TRY: self.moved = 1
-            if self.job != READ and self.end != CUSTOM: self.off = 255       # a moved band takes the car off Custom
+            if self.job in (TRY, SET) and self.end != CUSTOM: self.off = 255       # a moved band takes the car off Custom
             self.level = self.nine()
             self.wish = list(self.level)
         self.preset = 2 if self.end == CUSTOM else self.off
@@ -107,7 +117,8 @@ class PcHost:
 
     def state(self):
         return dict(v=1, ready=self.ready, busy=self.busy, job=self.job, end=self.end, bands=self.bands, preset=self.preset, first=self.first,
-                    moved=self.moved, level=self.level, begin=self.begin, own=self.own, build=self.build)
+                    moved=self.moved, level=self.level, begin=self.begin, own=self.own, build=self.build,
+                    boost=self.boost, toned=self.toned, toneread=self.toneread, deaf=self.deaf, tone=self.seen_tone, plain=self.plain)
 
     def tell(self):
         s = json.dumps(self.state(), separators=(",", ":"))

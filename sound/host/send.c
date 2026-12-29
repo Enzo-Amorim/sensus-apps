@@ -22,7 +22,9 @@ int packet_fits(const u8 *p, u32 n)
   if (p[7] != 1 || p[9] || p[10] || p[11] != 1) return 0;
   if (n == 12) return p[8] == 0x0C || p[8] == 0x23;
   level = p[13] < 128 ? p[13] : p[13] - 256;
-  return p[8] == 0x1D && p[12] >= 1 && p[12] <= SND_BANDS && level >= SND_LOW && level <= SND_HIGH;
+  if (level < SND_LOW || level > SND_HIGH) return 0;
+  if (p[8] == 0x06 || p[8] == 0x18) return p[12] == 0x80;                       /* bass, subwoofer */
+  return p[8] == 0x1D && p[12] >= 1 && p[12] <= SND_BANDS;
 }
 
 static void *(*make)(void *self);
@@ -51,7 +53,7 @@ int packet_send(const u8 *p, u32 n)
   wchar_t hex[3 * SND_PACKET + 1];
   u32 i;
   int answer;
-  if (!packet_fits(p, n)) { ihu_log(L"[send] REFUSED here: %u bytes that are none of the three messages", n); return 0; }
+  if (!packet_fits(p, n)) { ihu_log(L"[send] REFUSED here: %u bytes that are none of the five messages", n); return 0; }
   if (!ready()) return 0;
   for (i = 0; i < n; i++) {
     hex[3 * i] = (wchar_t)digit[p[i] >> 4];
