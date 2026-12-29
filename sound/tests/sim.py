@@ -107,7 +107,7 @@ class Car:
         """the Player's object, as it stands in its memory"""
         o = bytearray(0xAC)
         struct.pack_into('<I', o, 0, 0x4D1684 if 'other-object' not in self.how else 0x4D1688)
-        struct.pack_into('<2I9i', o, 0x68, self.answered, self.preset if self.answered else 0xFF, *self.shown)
+        struct.pack_into('<2I9i', o, 0x68, self.answered and 'off' not in self.how, self.preset if self.answered else 0xFF, *self.shown)
         o[0xA4], o[0xA5] = 0xFF, self.type if self.answered or 'played' in self.how else 0xFF
         self.memory[self.OBJECT] = o
 
@@ -132,6 +132,7 @@ class Car:
         print(f'sim: the car gets {p.hex()} at {now:.2f}')
         if p[8] == 0x1D:
             if 'deaf' not in self.how: self.real[p[12] - 1] = p[13] - 256 * (p[13] > 127)
+            if 'stays' not in self.how: self.preset = 0xFF     # the first real car: a moved band takes it off Custom
             moves = sum(q[8] == 0x1D for q in self.got)
             for word in self.how:
                 if re.fullmatch(r'close-at-move-\d+', word) and moves == int(word[14:]): print('sim: now the unit wants to close the app'); self.sim.o.close_at = now
@@ -268,6 +269,7 @@ FIVE, NINE = [-3, 1, 0, 2, 5], [1, 2, 3, 0, -2, -4, 0, 12, -12]
 READ_TRY = do(1, (READ, 0)) + do(4.3, (TRY, 0))        # the first reading waits its two seconds out, for old values may stand there
 TRIED = do(1, (TRY, 0))                                # over at about 4.7
 BEGIN5 = 'begin ' + ' '.join(map(str, START5))
+UP = [1, 2, 3, 4, 5]
 STEP, HOME = (1, 5), (1, 4)
 STEP9, HOME9 = (1, 3), (1, 2)
 NEVER = dict(sent=0, moves=[], file=False)
@@ -319,6 +321,12 @@ SCENES = {
     'wild': scene(do(1, (READ, 0)) + ' --exit-after 5', 'wild', sent=2, file=False, end=4, says=('a pointer to nowhere',)),
     'other-object': scene(do(1, (READ, 0)) + ' --exit-after 5', 'other-object', sent=2, file=False, end=4),
     'type': scene(TRIED + ' --exit-after 5', 'type', moves=[], end=5),
+    # what the first owner did on 28 Dec 2026: one sound after the other, then the old one, with the car off Custom since the try
+    'again': scene(TRIED + do(6, *wish(FIVE), (SET, 0)) + do(9, *wish(UP), (SET, 0)) + do(12, (BACK, 0)) + ' --exit-after 15', car=START5, end=1, job=2, moved=1, preset=255,
+                   level=START5 + ZERO4, file=[BEGIN5, 'moved 1']),
+    'stays': scene(TRIED + do(6, *wish(FIVE), (SET, 0)) + do(9, (BACK, 0)) + ' --exit-after 12', 'stays', car=START5, end=1, job=2, moved=1, preset=0),
+    # Flat, with the word "on" at 0: the values look like those of a Player that was never answered, and are values all the same
+    'flat-off': scene(TRIED + do(6, *wish([0] * 5), (SET, 0)) + do(9, *wish(FIVE), (SET, 0)) + ' --exit-after 12', 'off', car=FIVE + JUNK, end=1, job=2, moved=1, preset=255),
     'preset': scene(TRIED + ' --exit-after 5', 'preset', moves=[], end=6, first=0, moved=0),
     # a try that fails, then the way back. deaf: the car takes the step and does nothing. breaks: the step works and then
     # the unit refuses the whole way home, so the car stands one step off until the person taps

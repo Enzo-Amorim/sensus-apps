@@ -50,7 +50,8 @@ Item {
     property var shown: draft !== null ? draft : goal !== null && goal.levels !== null ? goal.levels : heard && bands > 0 ? level : null
     property string name: nameOf()
     property bool failed: !busy && !asked && end > 1
-    property bool custom: heard && number("preset") !== 0 && !busy && !asked && (end === 1 || end === 6)
+    property bool carsOwn: number("preset") !== 0 && number("preset") !== 255   // Warm and the like; 255 is "none", as after a change of ours
+    property bool custom: heard && carsOwn && !busy && !asked && (end === 1 || end === 6)
     property var handles: bands === 5 ? ["100", "300", "1k", "3k", "10k"] : ["1", "2", "3", "4", "5", "6", "7", "8", "9"]
 
     function number(name) { return st !== null && typeof st[name] === "number" ? st[name] : 0 }
@@ -236,7 +237,8 @@ Item {
         if (!heard) return moved ? "" : "For a parked car. This reads the equalizer and changes nothing."
         if (!moved) return (bands === 5 ? "The 100 Hz band" : "Band 1") + " moves by one step and goes back. If that works, the presets open."
         if (comparing) return "Tap Compare again to go back to " + (mine.name === "Changed" ? "your changes" : mine.name) + "."
-        return name === "Changed" ? "Hold My 1, My 2 or My 3 to keep this sound." : ""
+        if (name === "Changed") return "Hold My 1, My 2 or My 3 to keep this sound."
+        return heard && number("preset") === 255 ? "The car's own equalizer page is empty now. Tap Custom (Personalizado) there to get the car's sound back." : ""
     }
     function why() {
         if (end === 2) return "The car's sound program is not running. Play some music, then try again."

@@ -168,6 +168,10 @@ static void tell(const snd_seen *s, int on)
           s->level[2], s->level[3], s->level[4], s->level[5], s->level[6], s->level[7], s->level[8]);
 }
 
+/* the object that has held an answer: from then on all flat and no preset are values too (that is how the car stands on
+ * our "Flat"). The object lives as long as the Player does, and the Player as long as the unit. */
+static u32 player_answered;
+
 static int read_values(HANDLE process, snd_seen *s)
 {
   static u8 o[OBJECT];
@@ -187,7 +191,8 @@ static int read_values(HANDLE process, snd_seen *s)
     if (i < 5 || snd_bands(s->type) == 9) something |= s->level[i];          /* with five bands nobody knows what stands in the other four */
   }
   /* This is how the program makes the object: no preset, all flat, off. No answer has come yet, so these are no values. */
-  if (!something) { say(15, L"[player] no answer has come yet, type %u", (unsigned)s->type, 0); return SND_NOT_YET; }
+  if (something) player_answered = at;
+  if (!something && player_answered != at) { say(15, L"[player] no answer has come yet, type %u", (unsigned)s->type, 0); return SND_NOT_YET; }
   say(16, L"[player] values are there", 0, 0);
   tell(s, (int)word(o + ON));
   return SND_SEEN;

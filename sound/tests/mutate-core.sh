@@ -103,7 +103,9 @@ run 's/    right = !want || j == s->bands;/    right = 1;/' "whatever the car sh
 run 's/  if (!say(e, s, ASK_BANDS, 0, 0)) return SND_E_SEND;/  ;/' "the car is not asked at all"
 run 's/  if (r) s->sure = 0;  .*//' "after a set that failed, old values prove that the car is back"
 # what must hold before a band moves
-run 's/  if (s->preset != 0) return SND_E_CUSTOM;//' "a preset of the car itself is changed"
+run 's/  if (s->preset != 0 && s->preset != SND_NO_PRESET) return SND_E_CUSTOM;//' "a preset of the car itself is changed"
+run 's/s->preset != 0 && s->preset != SND_NO_PRESET/s->preset != 0/' "a second change is refused, as in the first car"
+run 's/s->preset != 0 && s->preset != SND_NO_PRESET/s->preset != SND_NO_PRESET/' "a car on Custom is refused"
 run 's/  if (job == SND_READ) return SND_DONE;/  if (job == SND_READ) { e->keep(s->level, s->bands); return SND_DONE; }/' "reading writes down first values"
 run 's/    if (!e->keep(before, s->bands)) return SND_E_KEEP;/    e->keep(before, s->bands);/' "moved although the first values are not safe"
 run 's/    if (!e->keep(before, s->bands)) return SND_E_KEEP;//' "the first values are never written down"

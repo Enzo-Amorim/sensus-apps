@@ -57,7 +57,7 @@ static int e_send(const u8 *p, u32 n)
     if (level < -12 || level > 12) bad("a level outside the range");
     if (!safe) bad("moved before the first values were safe");
     if (below(1000) < refused) return 0;
-    if (below(1000) >= lost && copy[12] >= 1 && copy[12] <= SND_BANDS) car.level[copy[12] - 1] = level;
+    if (below(1000) >= lost && copy[12] >= 1 && copy[12] <= SND_BANDS) { car.level[copy[12] - 1] = level; car.preset = SND_NO_PRESET; }
     return 1;
   }
   if (n != 12 || (copy[8] != 0x0C && copy[8] != 0x23)) bad("not one of the three sentences");
@@ -114,7 +114,7 @@ int main(int argc, char **argv)
     many = now_ = last_due = 0; safe = stopped = bands_shown = kept_n = 0;
     build = below(20) ? SND_SEEN : below(2) ? SND_OTHER_BUILD : SND_NO_PLAYER;
     car.type = below(10) ? 1 + (int)below(4) : (int)below(256);
-    car.preset = below(12) ? 0 : (int)below(256);
+    car.preset = below(12) ? (below(3) ? 0 : SND_NO_PRESET) : (int)below(256);
     for (i = 0; i < SND_BANDS; i++) car.level[i] = (int)below(25) - 12;
     memory = car;
     if (below(4) == 0) memset(&memory, below(2) ? 0xFF : 0, sizeof memory);

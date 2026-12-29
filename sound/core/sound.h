@@ -12,6 +12,9 @@ typedef unsigned int u32;
 enum { SND_BANDS = 9, SND_LOW = -12, SND_HIGH = 12, SND_PACKET = 14 };
 
 /* what the unit's Player program holds, as host/player.c reads it (reading only) */
+/* preset: 0 Custom, 1 to 3 the car's own, SND_NO_PRESET none of them. The first car went from 0 to "none" as soon as this
+ * app had moved a band (28 Dec 2026), so "none" is where the car stands after every change of ours. */
+enum { SND_NO_PRESET = 0xFF };
 typedef struct { int type, preset, level[SND_BANDS]; } snd_seen;
 enum { SND_SEEN = 1, SND_NOT_YET = 0, SND_OTHER_BUILD = -1, SND_NO_PLAYER = -2 };
 
@@ -31,7 +34,7 @@ enum snd_end {
   SND_E_BUILD,       /* it is another version than the one we know: nothing was sent */
   SND_E_SILENT,      /* no readable values came */
   SND_E_TYPE,        /* the number of bands is not known: nothing is changed */
-  SND_E_CUSTOM,      /* the car is on one of its own presets: the person picks Custom in the car's menu first */
+  SND_E_CUSTOM,      /* the car is on one of its own presets (1, 2, 3): the person picks Custom in the car's menu first */
   SND_E_KEEP,        /* the first values could not be written down: nothing is changed */
   SND_E_SEND,        /* the unit did not take a message */
   SND_E_DIFFERENT,   /* the car shows other values than were asked for: put back as far as possible */

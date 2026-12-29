@@ -84,7 +84,7 @@ static int run(const snd_env *e, enum snd_job job, const int *wish, snd_state *s
   if (job == SND_READ && !say(e, s, ASK_SOUND, 0, 0)) return SND_E_SEND;
   if ((r = fetch(e, s, 0, 0)) != 0) return r;
   if (job == SND_READ) return SND_DONE;
-  if (s->preset != 0) return SND_E_CUSTOM;
+  if (s->preset != 0 && s->preset != SND_NO_PRESET) return SND_E_CUSTOM;
   for (i = 0; i < SND_BANDS; i++) before[i] = want[i] = s->level[i];
   if (job == SND_TRY) want[0] = before[0] < SND_HIGH ? before[0] + 1 : before[0] - 1;
   else for (i = 0; i < s->bands; i++) { if (!wish || !inside(wish[i])) return SND_E_WISH; want[i] = wish[i]; }

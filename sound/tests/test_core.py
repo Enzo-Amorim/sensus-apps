@@ -77,7 +77,8 @@ class Car:
     at_message(car, n): called before the n-th message arrives.   stop_at: the app closes at this call of its."""
 
     def __init__(self, kind=1, preset=0, level=None, late=None, refuse=(), lose=(), round_=None, build=SEEN, at_message=None,
-                 stop_at=None, keep=True, filled=True, bad_look=None):
+                 stop_at=None, keep=True, filled=True, bad_look=None, leaves=True):
+        self.leaves = leaves
         self.kind, self.preset = kind, preset
         self.level = list(level or [0] * 9)
         self.late, self.refuse, self.lose = late or (lambda n: 40), refuse, lose
@@ -137,6 +138,7 @@ class Car:
         self.sent.append((what, "taken"))
         if isinstance(what, tuple):
             self.level[what[0] - 1] = self.round(what[1])
+            if self.leaves: self.preset = 255              # the first real car: a moved band takes it off Custom
             self.moves.append(what)
         else:
             wait = self.late(self.asks)
@@ -230,7 +232,7 @@ class Car:
         if end == DONE and what == TRY and (len(steps) < 2 or not s.moved): wrong.append("the try says done without a step and a step back")
         if end == DONE and [s.level[i] for i in range(n)] != self.level[:n]: wrong.append("tells other levels than the car has")
         here = min(n, BANDS_OF.get(self.kind, 9))         # bands that went away while the job ran cannot be put back
-        if self.preset == 0 and not ended_well and self.level[:here] != before[:here]:
+        if self.preset in (0, 255) and not ended_well and self.level[:here] != before[:here]:
             if not (self.way_back_lost or self.any_refused):
                 wrong.append("%s ended with %s, the car is not back: %s, it had %s" % (JOBS[what], ENDS[end], self.level, before))
             elif end == DONE: wrong.append("says done, and the car is not back")
@@ -297,11 +299,22 @@ def what_goes_wrong():
             l[at] = level
             talk("a level of %d in band %d is not believed" % (level, at + 1), Car(1, level=l), READ, SILENT, moves=[])
     for kind in (0, 5, 6, 255, -1): talk("type %d: the bands are not known" % kind, Car(kind), TRY, TYPE, moves=[])
-    for preset in (1, 2, 3, 255):
+    for preset in (1, 2, 3, 4, 254):
         for job in (TRY, SET):
             car = talk("the car is on preset %d" % preset, Car(1, preset=preset, level=NINE), job, CUSTOM, [0] * 9, moves=[])
             check("preset %d: nothing kept, the values are there to show" % preset, not car.kept and car.s.preset == preset and list(car.s.level) == NINE)
         talk("reading on preset %d is allowed" % preset, Car(1, preset=preset, level=NINE), READ, DONE)
+    # what happened in the first car on 28 Dec 2026: the try took it off Custom, and version 0.1.0 then refused everything
+    mine = [5, 5, 6, 8, 8, 0, 0, 0, 0]
+    car = Car(2, level=mine)
+    talk("the first car: the try", car, TRY, DONE)
+    check("the first car: it is on no preset after the try, and has its levels again", car.preset == 255 and car.level == mine, (car.preset, car.level))
+    for n, want in enumerate(([3, 2, -1, 1, 3, 0, 0, 0, 0], [0] * 9, [-2, 0, 3, 2, 0, 0, 0, 0, 0], mine)):
+        talk("the first car: sound %d after the other" % n, car, SET, DONE, want)
+        check("the first car: sound %d is there" % n, car.level[:5] == want[:5] and car.preset == 255, (car.preset, car.level))
+    check("the first car: the kept values are the ones from before the app", list(car.s.first)[:5] == mine[:5] and len(car.kept) == 1, (list(car.s.first), car.kept))
+    talk("a car that is on no preset from the start", Car(2, preset=255, level=mine), TRY, DONE)
+    talk("a car that stays on Custom", Car(2, level=mine, leaves=False), TRY, DONE)
     # what the first car shows on its own preset Warm (the owner's photo of the page, 28 Dec 2026): five bands
     for kind in (2, 3):
         warm = Car(kind, preset=1, level=[4, 6, -2, -2, -3, 0, 0, 0, 0])

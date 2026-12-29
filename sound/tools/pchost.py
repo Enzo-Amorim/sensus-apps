@@ -38,7 +38,7 @@ class PcHost:
         self.ready, self.busy, self.job, self.end, self.preset, self.first, self.moved, self.build = 1, 0, 0, 0, 0, 0, 0, 0
         self.level, self.begin, self.own = [0] * 9, [0] * 9, [[], [], []]
         self.wish = [None] * 9
-        self.commands, self.dropped, self.left, self.target = [], [], 0, None
+        self.commands, self.dropped, self.left, self.target, self.off = [], [], 0, None, 0
         self.fate = []
 
     def behind(self, read=True):
@@ -84,9 +84,10 @@ class PcHost:
             if self.job != READ and self.end in (DONE, SEND, DIFFERENT) and not self.first: self.first, self.begin = 1, self.nine()
             if self.end == DONE and self.job == SET: self.car = list(self.target)
             if self.end == DONE and self.job == TRY: self.moved = 1
+            if self.job != READ and self.end != CUSTOM: self.off = 255       # a moved band takes the car off Custom
             self.level = self.nine()
             self.wish = list(self.level)
-        self.preset = 2 if self.end == CUSTOM else 0
+        self.preset = 2 if self.end == CUSTOM else self.off
         self.build = int(self.end not in (PLAYER, BUILD))
         self.tell()
 

@@ -4,9 +4,14 @@ An equalizer with presets for a Volvo with a Sensus head unit (IHU 3.2). It move
 menu, in the car's own amplifier: five bands, or nine with the bigger one. Pick a preset, drag a handle, keep three sounds
 of your own, and go back to the sound you had before with one tap.
 
-**Beta. It has not run in a car.**
+**Beta. It has run in one parked car, once (0.1.0-beta, 28 Dec 2026), and got stuck after its first change. 0.1.1-beta is
+the repair and has not run in a car.**
 
 ## What is proven
+
+In one car (S60 2020, IHU 3.2, Harman Kardon, five bands), as its owner told it, the log is not read yet: the app reads the
+bands, and one change went through. After it the car was on none of its presets, its own equalizer page was empty, and 0.1.0
+refused every further change. Personalizado (Custom) in the car's page brought the owner's sound back.
 
 On a PC only:
 
@@ -23,9 +28,9 @@ come back, and that the unit's own menu does it this way.
 
 Everything that needs a car:
 
-- that the amplifier does what these messages say when they come from this app,
-- that the answers come back where the app looks for them, and within two seconds,
-- that the unit lets this app look at its Player program,
+- that you hear it: nobody has said yet that the sound itself changed,
+- that one change after the other works (the repair in 0.1.1),
+- what the car does with such a sound when it is switched off and on again,
 - which of the two known builds of that program a car runs, and whether other cars have others,
 - how many decibels one step is, and whether the sound of CarPlay goes through the same bands,
 - that the unit gives the app the time to put the bands back when it closes it in the middle of a try.
@@ -48,8 +53,9 @@ If the unit closes the app in the middle of a try or a preset, it puts the bands
 ## What it cannot do
 
 It does not reset the sound, change the car's own preset, the volume, the balance or the sound stage, and it never goes
-outside the range of the car's menu (12 steps down to 12 steps up). If the car is on one of its own presets, the app says so
-and changes nothing: choose Custom in the car's menu first. It has no part that runs by itself and no network.
+outside the range of the car's menu (12 steps down to 12 steps up). If the car is on one of its own presets (Warm and the
+like), the app says so and changes nothing: choose Custom in the car's menu first. While a sound of this app is on, the car's
+own equalizer page is empty; Custom (Personalizado) there brings the car's sound back. It has no part that runs by itself and no network.
 
 ## Before the first try
 

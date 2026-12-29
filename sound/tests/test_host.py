@@ -296,6 +296,10 @@ def the_player(lib):
     check("the object as it is made (no preset, off, all flat) is no answer", u.look()[0] == 0 and "no answer has come yet" in u.log())
     u.car.memory[C.OBJECT][0x84:0x94] = struct.pack("<4i", *sim.JUNK)
     check("nor is it one if there is junk above the fifth band", u.look()[0] == 0)
+    u.car.memory[C.OBJECT][0x70:0x74] = struct.pack("<i", 3)
+    seen = u.look()[0]
+    u.car.memory[C.OBJECT][0x70:0x74] = struct.pack("<i", 0)
+    check("once it has held an answer, all flat and no preset are values", seen == 1 and u.look()[0] == 1 and u.look()[1][1] == 255 and u.look()[1][2][:5] == [0] * 5, (seen, u.look()))
     u = Unit(lib, "played"); u.set("fake_player", 0)
     check("a program with a similar name is not the Player", u.look()[0] == -2 and u.value("open_calls") == 0)
     for n in (1, 2, 4, 5, 6, 7):
